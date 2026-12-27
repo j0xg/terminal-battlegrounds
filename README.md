@@ -8,7 +8,7 @@ Each fighter calls the move by name. There are no health bars or HUD.
 
 ![Terminal Battlegrounds demo](assets/demo.gif)
 
-This is a personal showcase toy: original ASCII art, no game assets, just a fan homage.
+The fighters are original half-block pixel art. Each terminal cell holds two pixels, so the bodies, capes, hair, and clash effects can fill the frame. This is a personal showcase toy, with no game assets.
 
 ## Try it
 
@@ -78,7 +78,7 @@ Visual notes for those moves are in [docs/move-reference.md](docs/move-reference
 
 ## Note
 
-Fan-made homage. Not affiliated with Roblox, The Strongest Battlegrounds, or the game's creators. All art in this repo is original ASCII.
+Fan-made homage. Not affiliated with Roblox, The Strongest Battlegrounds, or the game's creators. All art in this repo is original pixel art.
 
 ## License
 

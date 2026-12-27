@@ -1,6 +1,6 @@
 # Move reference
 
-Notes for the terminal fight. Art in the script is original ASCII. These notes only record how the real moves look, and how that was translated.
+Notes for the terminal fight. Art in the script is original half-block pixel art. These notes only record how the real moves look, and how that was translated.
 
 ## Sources
 
