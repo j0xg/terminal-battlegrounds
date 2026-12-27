@@ -2,11 +2,15 @@
 
 A KJ-inspired fight, rendered entirely in your terminal.
 
-KJ and The Strongest Hero meet under a night sky, introduce themselves, and then the fight starts. KJ calls each move as it lands: Ravage, Swift Sweep, Wall Combo, Spiraling Storm, then 20 Series, 20-20-20 Dropkick, Five Seasons, and Collateral Ruin. The screen shakes, and a big KO ends it.
+The Strongest Hero and KJ meet under a night sky and introduce themselves. In the base exchange the Hero controls the fight with Consecutive Punches, Shove, Uppercut, and Normal Punch. KJ calls Ravage and Swift Sweep, but those startups get interrupted and he eats the combo.
+
+The Hero then awakens with Serious Mode, threatens Omni Directional Punch, and sets Death Counter. KJ answers with 20 Series and a 20-20-20 Dropkick that goes straight through the counter. He finishes with Five Seasons and Collateral Ruin, and the screen ends on KO.
+
+Every move is called out by the fighter using it. There are no health bars or HUD.
 
 ![Terminal Battlegrounds demo](assets/demo.gif)
 
-This is a personal showcase toy: original ASCII art, no game assets, just a fan homage you can run in a few seconds.
+This is a personal showcase toy: original ASCII art, no game assets, just a fan homage you can run in under a minute.
 
 ## Try it
 
@@ -60,10 +64,17 @@ pwsh -File ./terminal-battlegrounds.ps1 -Diagnose
 | `-Speed` | Playback speed. `1` is default, `2` is twice as fast. Range `0.25` to `8`. |
 | `-Loop` | Replay until you quit. |
 | `-NoColor` | Skip ANSI color. |
-| `-Scene` | `Full` (default), `Intro`, `Combo`, or `Ultimate`. |
+| `-Scene` | `Full` (default), `Intro`, `Combo` (base exchange), or `Ultimate` (awakenings through KO). |
 | `-Diagnose` | Print host and console details, and keep a log if the run fails. |
+| `-Width` / `-Height` | Force the canvas size. `0` uses the terminal size. |
 
 `Get-Help .\terminal-battlegrounds.ps1 -Full` lists the same details.
+
+## Moves
+
+The Strongest Hero: Consecutive Punches, Shove, Uppercut, Normal Punch, Serious Mode, Omni Directional Punch, Death Counter.
+
+KJ: Ravage, Swift Sweep, 20 Series, 20-20-20 Dropkick, Five Seasons, Collateral Ruin.
 
 ## Note
 
