@@ -682,6 +682,7 @@ function New-Fight {
         FigH = $figH
         KJX = 18
         HeroX = $script:PW - 42
+        KJLift = 0
         KJPose = 'idle'
         HeroPose = 'idle'
         KJFace = 1
@@ -748,7 +749,9 @@ function Draw-Hero([int]$X, [string]$Pose) {
     if ($Pose -eq 'wind') { $lean = -2; $arm = -4; $cape = 8 }
     elseif ($Pose -eq 'punch') { $lean = 3; $arm = 12; $cape = 10 }
     elseif ($Pose -eq 'smear') { $lean = 4; $arm = 16; $cape = 12 }
+    elseif ($Pose -eq 'barrageA' -or $Pose -eq 'barrageB') { $lean = 3; $arm = 12; $cape = 11 }
     elseif ($Pose -eq 'counter') { $lean = 0; $arm = 2; $cape = 7 }
+    elseif ($Pose -eq 'spare') { $lean = 2; $arm = 11; $cape = 8 }
     elseif ($Pose -eq 'serious') { $lean = -3; $arm = -6; $cape = 11 }
     elseif ($Pose -eq 'thrust') { $lean = 5; $arm = 18; $cape = 14 }
     elseif ($Pose -eq 'hurt') { $lean = -3; $arm = -2 }
@@ -776,20 +779,83 @@ function Draw-Hero([int]$X, [string]$Pose) {
     Fill-Rect ($cx - 6) $shoulderY 3 ($hipY - $shoulderY) 7
     Fill-Rect ($cx - 2) ($hipY - 2) 8 3 21
 
-    # back arm
-    Draw-ThickLine ($cx - $face * 5) ($shoulderY + 2) ($cx - $face * 8) ($shoulderY + 10) 2 6
-    Fill-Ellipse ($cx - $face * 8) ($shoulderY + 11) 2 2 10
+    if ($Pose -eq 'barrageA' -or $Pose -eq 'barrageB') {
+        # Two-fisted barrage: one red glove fully extended, the other chambered.
+        # Ghost gloves from both arms sit at several heights, behind the live fists.
+        $leadHigh = ($Pose -eq 'barrageA')
+        $highY = $shoulderY - 5
+        $lowY = $shoulderY + 12
+        $leadY = $lowY
+        $chamberY = $highY
+        if ($leadHigh) { $leadY = $highY; $chamberY = $lowY }
+        $leadX = $cx + $face * 18
+        $chamberX = $cx - $face * 7
+        # afterimages trail back from both arms, spaced so each fist stays separate
+        $ghosts = @(
+            @{ X = $cx + $face * 4; Y = $highY - 7; C = [byte]11 },
+            @{ X = $cx + $face * 9; Y = $highY - 4; C = [byte]10 },
+            @{ X = $cx + $face * 13; Y = $highY - 1; C = [byte]11 },
+            @{ X = $cx + $face * 6; Y = $shoulderY + 3; C = [byte]10 },
+            @{ X = $cx + $face * 3; Y = $lowY - 2; C = [byte]11 },
+            @{ X = $cx + $face * 8; Y = $lowY + 1; C = [byte]10 },
+            @{ X = $cx + $face * 12; Y = $lowY + 4; C = [byte]11 }
+        )
+        foreach ($g in $ghosts) {
+            Fill-Ellipse ([int]$g.X) ([int]$g.Y) 2 2 ([byte]$g.C)
+        }
+        # both arms stay visible: one cocked back, one punching
+        Draw-ThickLine ($cx - $face * 1) ($shoulderY + 2) $chamberX $chamberY 2 6
+        Fill-Ellipse $chamberX $chamberY 4 3 10
+        Fill-Ellipse $chamberX $chamberY 2 2 11
+        Draw-ThickLine ($cx + $face * 5) ($shoulderY + 3) $leadX $leadY 2 6
+        Fill-Ellipse $leadX $leadY 4 3 10
+        Fill-Ellipse $leadX $leadY 2 2 11
+        Draw-ThickLine ($leadX - $face * 6) $leadY ($leadX - $face * 12) $leadY 1 19
+    } elseif ($Pose -eq 'wind') {
+        # both fists pulled back for the barrage wind-up
+        Draw-ThickLine ($cx - $face * 4) ($shoulderY + 1) ($cx - $face * 9) ($shoulderY - 1) 2 6
+        Fill-Ellipse ($cx - $face * 10) ($shoulderY - 1) 3 3 10
+        Draw-ThickLine ($cx - $face * 4) ($shoulderY + 5) ($cx - $face * 9) ($shoulderY + 8) 2 6
+        Fill-Ellipse ($cx - $face * 10) ($shoulderY + 8) 3 3 10
+    } elseif ($Pose -eq 'counter') {
+        # Death Counter wind-up: red glove cocked back, not yet at the face
+        Draw-ThickLine ($cx - $face * 5) ($shoulderY + 2) ($cx - $face * 8) ($shoulderY + 10) 2 6
+        Fill-Ellipse ($cx - $face * 8) ($shoulderY + 11) 2 2 10
+        Draw-ThickLine ($cx + $face * 4) ($shoulderY + 2) ($cx - $face * 2) ($shoulderY - 4) 2 6
+        Fill-Ellipse ($cx - $face * 3) ($shoulderY - 5) 3 3 10
+        Fill-Ellipse ($cx - $face * 3) ($shoulderY - 5) 1 1 11
+    } elseif ($Pose -eq 'spare') {
+        # Spare: the red fist stops an inch short of KJ's face
+        Draw-ThickLine ($cx - $face * 5) ($shoulderY + 2) ($cx - $face * 8) ($shoulderY + 10) 2 6
+        Fill-Ellipse ($cx - $face * 8) ($shoulderY + 11) 2 2 10
+        $kjFaceX = [int]$script:Fight.KJX + 8
+        if ([int]$script:Fight.KJFace -gt 0) { $kjFaceX = [int]$script:Fight.KJX + 20 }
+        $fistX = $kjFaceX - $face * 8
+        $fistY = $shoulderY + 1
+        Draw-ThickLine ($cx + $face * 5) ($shoulderY + 2) $fistX $fistY 2 6
+        Fill-Ellipse $fistX $fistY 4 4 10
+        Fill-Ellipse $fistX $fistY 2 2 11
+    } else {
+        # back arm
+        Draw-ThickLine ($cx - $face * 5) ($shoulderY + 2) ($cx - $face * 8) ($shoulderY + 10) 2 6
+        Fill-Ellipse ($cx - $face * 8) ($shoulderY + 11) 2 2 10
 
-    # punch arm toward facing direction
-    $fistX = $cx + $face * (8 + $arm)
-    $fistY = $shoulderY + 4
-    if ($Pose -eq 'serious' -or $Pose -eq 'wind') { $fistY = $shoulderY + 1; $fistX = $cx - $face * 2 }
-    if ($Pose -eq 'thrust' -or $Pose -eq 'punch' -or $Pose -eq 'smear') { $fistY = $shoulderY + 3 }
-    Draw-ThickLine ($cx + $face * 5) ($shoulderY + 2) $fistX $fistY 2 6
-    Fill-Ellipse $fistX $fistY 3 3 10
-    if ($Pose -eq 'smear') {
-        Draw-ThickLine ($fistX - $face * 6) $fistY ($fistX - $face * 14) $fistY 1 19
-        Draw-ThickLine ($fistX - $face * 4) ($fistY + 2) ($fistX - $face * 12) ($fistY + 2) 1 20
+        # punch arm toward facing direction
+        $fistX = $cx + $face * (8 + $arm)
+        $fistY = $shoulderY + 4
+        if ($Pose -eq 'serious') { $fistY = $shoulderY + 1; $fistX = $cx - $face * 2 }
+        if ($Pose -eq 'thrust' -or $Pose -eq 'punch' -or $Pose -eq 'smear') { $fistY = $shoulderY + 3 }
+        Draw-ThickLine ($cx + $face * 5) ($shoulderY + 2) $fistX $fistY 2 6
+        if ($Pose -eq 'thrust') {
+            Fill-Ellipse $fistX $fistY 4 4 10
+            Fill-Ellipse $fistX $fistY 2 2 11
+        } else {
+            Fill-Ellipse $fistX $fistY 3 3 10
+        }
+        if ($Pose -eq 'smear') {
+            Draw-ThickLine ($fistX - $face * 6) $fistY ($fistX - $face * 14) $fistY 1 19
+            Draw-ThickLine ($fistX - $face * 4) ($fistY + 2) ($fistX - $face * 12) ($fistY + 2) 1 20
+        }
     }
 
     # bald head
@@ -807,7 +873,112 @@ function Draw-Hero([int]$X, [string]$Pose) {
 
 }
 
+function Get-KJFootSpan {
+    $span = [int]([int]$script:Fight.FigH * 1.02)
+    if ($span -lt 42) { $span = 42 }
+    if ($span -gt 48) { $span = 48 }
+    return $span
+}
+
+function Get-KJDropkickFootX {
+    # Leading boot sole, the rightmost pixel of the flying kick.
+    return ([int]$script:Fight.KJX + (Get-KJFootSpan))
+}
+
+function Get-HeroThrustFistX {
+    # Matches Draw-Hero thrust: face -1, lean 5, arm 18.
+    return ([int]$script:Fight.HeroX - 19)
+}
+
+function Get-DropkickContactX {
+    # Leading sole meets the near face of the Serious Punch glove.
+    return ((Get-HeroThrustFistX) - 4)
+}
+
+function Draw-KJDropkick([int]$X) {
+    # Flying dropkick, side view, facing right:
+    # hair and head trail at the back, torso leans back, two pant legs
+    # run forward, and both boot soles are the leading edge.
+    # Arms hang under the chest and never reach the boots.
+    $ground = [int]$script:Fight.Ground
+    $lift = [int]$script:Fight.KJLift
+    $span = Get-KJFootSpan
+    $flutter = 0
+    if (([int]$script:Tick % 8) -lt 4) { $flutter = 1 }
+    $footY = $ground - 16 - $lift + $flutter
+    $headX = $X + 8
+    $headY = $footY - 14
+    $chestX = $X + 18
+    $chestY = $footY - 8
+    $hipX = $X + 28
+    $hipY = $footY - 1
+    $soleX = $X + $span
+    $ankleX = $soleX - 12
+    $aura = [int]$script:Fight.Aura
+    if ($aura -lt 1) { $aura = 4 }
+
+    # comet aura streaming behind the body, away from the feet
+    Fill-Ellipse ($headX - 14) ($chestY + 5) (16 + $aura) (8 + [int]($aura / 2)) 17
+    Fill-Ellipse ($headX - 6) ($chestY + 4) (11 + $aura) 6 18
+    Draw-ThickLine ($headX - 24) $headY ($headX - 4) ($headY + 3) 1 18
+    Draw-ThickLine ($headX - 26) ($chestY + 6) ($headX - 6) ($chestY + 5) 1 17
+    Draw-ThickLine ($headX - 20) ($chestY + 12) ($headX - 2) ($chestY + 8) 1 23
+    Set-Pix ($headX - 18) ($headY - 4) 18
+    Set-Pix ($headX - 22) ($chestY + 10) 19
+
+    # long hair trails behind and above the head
+    Fill-Ellipse ($headX - 4) ($headY - 1) 8 6 15
+    Draw-ThickLine ($headX - 2) ($headY - 3) ($headX - 18) ($headY - 12) 2 15
+    Draw-ThickLine ($headX - 1) $headY ($headX - 20) ($headY - 1) 2 14
+    Draw-ThickLine ($headX - 2) ($headY + 3) ($headX - 16) ($headY + 9) 2 15
+    Draw-ThickLine $headX ($headY - 6) ($headX - 10) ($headY - 14) 1 15
+
+    # arms tucked under the torso, fists hanging below the chest, never reaching the boots
+    Draw-ThickLine ($chestX - 1) ($chestY + 3) ($chestX - 4) ($chestY + 9) 2 12
+    Fill-Ellipse ($chestX - 5) ($chestY + 10) 2 2 13
+    Draw-ThickLine ($chestX + 2) ($chestY + 4) ($chestX) ($chestY + 10) 2 12
+    Fill-Ellipse ($chestX) ($chestY + 11) 2 2 13
+
+    # torso leaning back, head higher than the hips
+    Draw-ThickLine $chestX $chestY $hipX $hipY 4 12
+    Fill-Ellipse $chestX $chestY 6 5 12
+    Fill-Ellipse ($chestX - 2) ($chestY - 1) 3 2 13
+    Fill-Ellipse ($chestX + 2) ($chestY + 1) 3 2 13
+    Fill-Rect ($hipX - 5) ($hipY - 4) 10 7 15
+
+    # two straight legs, forked apart, feet leading
+    $kneeX = [int](($hipX + $ankleX) / 2)
+    Draw-ThickLine ($hipX + 1) ($hipY - 4) $kneeX ($footY - 7) 3 15
+    Draw-ThickLine $kneeX ($footY - 7) $ankleX ($footY - 7) 3 15
+    Draw-ThickLine ($hipX + 1) ($hipY + 4) $kneeX ($footY + 7) 3 9
+    Draw-ThickLine $kneeX ($footY + 7) $ankleX ($footY + 7) 3 9
+    Draw-ThickLine ($hipX + 1) ($hipY - 6) $ankleX ($footY - 9) 1 14
+    Draw-ThickLine ($hipX + 1) ($hipY + 6) $ankleX ($footY + 9) 1 14
+
+    # boots in profile: black upper with a light cuff, heel, and a pale sole facing the opponent
+    foreach ($bootY in @(($footY - 7), ($footY + 7))) {
+        Fill-Rect ($soleX - 12) ($bootY - 4) 10 8 9
+        Fill-Rect ($soleX - 11) ($bootY - 3) 8 6 21
+        Fill-Rect ($soleX - 11) ($bootY - 3) 2 6 15
+        Fill-Rect ($soleX - 13) ($bootY + 1) 3 3 21
+        Fill-Rect ($soleX - 3) ($bootY - 4) 3 8 20
+        Fill-Rect ($soleX - 3) ($bootY - 4) 3 1 9
+        Fill-Rect ($soleX - 3) ($bootY + 3) 3 1 9
+        Set-Pix ($soleX - 1) $bootY 20
+    }
+
+    # head at the rear, looking toward the kick
+    Fill-Ellipse $headX $headY 6 6 12
+    Set-Pix ($headX + 2) $headY 21
+    Set-Pix ($headX + 4) $headY 21
+    Set-Pix ($headX + 3) ($headY + 3) 21
+}
+
 function Draw-KJ([int]$X, [string]$Pose) {
+    if ($Pose -eq 'dropkick') {
+        Draw-KJDropkick $X
+        return
+    }
     $ground = [int]$script:Fight.Ground
     $h = [int]$script:Fight.FigH
     $bob = 0
@@ -829,13 +1000,12 @@ function Draw-KJ([int]$X, [string]$Pose) {
     elseif ($Pose -eq 'dropwind') { $lean = -3; $arm = -5 }
     elseif ($Pose -eq 'dash') { $lean = 6; $arm = 8 }
     elseif ($Pose -eq 'droppunch') { $lean = 5; $arm = 14 }
-    elseif ($Pose -eq 'dropkick') { $lean = 8; $kick = 16; $arm = -2 }
     elseif ($Pose -eq 'hurt') { $lean = -4 }
     elseif ($Pose -eq 'tired') { $lean = 1 }
 
     $cx = $X + 12 + ($lean * $face)
     $headY = $feet - $h + 9
-    if ($Pose -eq 'crouch' -or $Pose -eq 'dropkick') { $headY += 3; $feet += 0 }
+    if ($Pose -eq 'crouch') { $headY += 3; $feet += 0 }
     $hipY = $feet - 14
     $shoulderY = $headY + 11
 
@@ -903,24 +1073,58 @@ function Draw-RingPix([int]$CX, [int]$CY, [int]$R, [byte]$C) {
     }
 }
 
+function Get-ClashY {
+    $ground = [int]$script:Fight.Ground
+    if ([string]$script:Fight.KJPose -eq 'dropkick') {
+        return ($ground - 16 - [int]$script:Fight.KJLift)
+    }
+    return ($ground - 18)
+}
+
 function Draw-Beam {
-    $push = [int]$script:Fight.BeamPush
-    $mid = [int]($script:PW / 2) + $push
-    $y = [int]$script:Fight.Ground - 18
-    # KJ red front from the left, Hero gold front from the right
-    for ($x = 2; $x -lt $mid; $x++) {
-        $thick = 5 + (($x + [int]$script:Tick) % 4)
-        Fill-Rect $x ($y - $thick) 1 ($thick * 2) 23
-        if (($x + [int]$script:Tick) % 3 -eq 0) { Set-Pix $x ($y - $thick - 2) 18 }
+    $y = Get-ClashY
+    $footX = Get-KJDropkickFootX
+    $heroFist = Get-HeroThrustFistX
+    $contact = [int](($footX + $heroFist) / 2)
+    # red energy comes off the boot soles, above and below the feet so the boots stay readable
+    for ($i = 0; $i -le 14; $i++) {
+        $x = $footX - $i
+        if ($x -lt 1) { break }
+        $wave = 2 + (($i + [int]$script:Tick) % 3)
+        Set-Pix $x ($y - 12 - $wave) 23
+        Set-Pix $x ($y - 11 - $wave) 18
+        Set-Pix $x ($y + 12 + $wave) 23
+        Set-Pix $x ($y + 13 + $wave) 17
+        if ($i -lt 4) {
+            Set-Pix ($footX + 1) ($y - 10 + $i) 18
+            Set-Pix ($footX + 1) ($y + 8 - $i) 23
+        }
     }
-    for ($x = $mid; $x -lt ($script:PW - 2); $x++) {
-        $thick = 5 + (($x + [int]$script:Tick) % 4)
-        Fill-Rect $x ($y - $thick) 1 ($thick * 2) 22
-        if (($x + [int]$script:Tick) % 3 -eq 0) { Set-Pix $x ($y + $thick + 2) 20 }
+    for ($x = $footX; $x -le ($contact + 1); $x++) {
+        Set-Pix $x ($y - 8) 23
+        Set-Pix $x ($y + 8) 18
     }
-    Fill-Ellipse $mid $y 8 9 20
-    Fill-Ellipse $mid $y 4 5 29
-    Fill-Ellipse $mid $y 2 2 26
+    # gold pressure comes off the Serious Punch, clear of the glove
+    $goldEnd = $heroFist + 12
+    if ($goldEnd -gt ($script:PW - 2)) { $goldEnd = $script:PW - 2 }
+    for ($x = ($heroFist + 5); $x -le $goldEnd; $x++) {
+        $thick = 2 + (($x + [int]$script:Tick) % 3)
+        Set-Pix $x ($y - 6 - $thick) 22
+        Set-Pix $x ($y + 6 + $thick) 22
+        if (($x + [int]$script:Tick) % 3 -eq 0) { Set-Pix $x ($y + 10 + $thick) 20 }
+    }
+}
+
+function Draw-ClashCore {
+    $footX = Get-KJDropkickFootX
+    $heroFist = Get-HeroThrustFistX
+    $contact = [int](($footX + $heroFist) / 2)
+    $y = Get-ClashY
+    # small flash between the soles and the glove, not a cover over either
+    Fill-Ellipse $contact ($y - 7) 2 2 29
+    Fill-Ellipse $contact ($y + 7) 2 2 18
+    Set-Pix $contact $y 20
+    Set-Pix ($contact + 1) ($y - 1) 26
 }
 
 function Draw-DustCloud {
@@ -938,16 +1142,28 @@ function Draw-DeathMark {
     $n = [int]$script:Fight.Death
     if ($n -le 0) { return }
     $word = 'DEATH'
-    $shown = $word
-    if ($n -lt 5) { $shown = $word.Substring(0, $n) }
-    $col = [int](($script:CW - ($shown.Length * 2)) / 2)
-    # chunky letters via overlay, doubled
-    $row = 3
-    for ($i = 0; $i -lt $shown.Length; $i++) {
-        $ch = [string]$shown[$i]
-        Set-Overlay ($col + $i * 2) $row $ch 26
-        Set-Overlay ($col + $i * 2 + 1) $row $ch 26
-        Set-Overlay ($col + $i * 2) ($row + 1) $ch 26
+    $shown = $n
+    if ($shown -gt 5) { $shown = 5 }
+    $glyph = @{
+        D = @('11110','10001','10001','10001','11110')
+        E = @('11111','10000','11110','10000','11111')
+        A = @('01110','10001','11111','10001','10001')
+        T = @('11111','00100','00100','00100','00100')
+        H = @('10001','10001','11111','10001','10001')
+    }
+    $scale = 2
+    $letterW = 6 * $scale
+    $originX = [int](($script:PW - (5 * $letterW)) / 2)
+    $originY = 3
+    for ($gi = 0; $gi -lt $shown; $gi++) {
+        $rows = $glyph[$word[$gi].ToString()]
+        for ($ry = 0; $ry -lt 5; $ry++) {
+            for ($rx = 0; $rx -lt 5; $rx++) {
+                if ($rows[$ry][$rx] -eq [char]'1') {
+                    Fill-Rect ($originX + ($gi * $letterW) + ($rx * $scale)) ($originY + ($ry * $scale)) $scale $scale 26
+                }
+            }
+        }
     }
 }
 
@@ -988,24 +1204,57 @@ function Draw-Scene {
         return
     }
     Draw-Sky
-    Draw-KJ ([int]$script:Fight.KJX) ([string]$script:Fight.KJPose)
-    Draw-Hero ([int]$script:Fight.HeroX) ([string]$script:Fight.HeroPose)
+    if ([string]$script:Fight.KJPose -eq 'dropkick') {
+        Draw-Hero ([int]$script:Fight.HeroX) ([string]$script:Fight.HeroPose)
+        Draw-KJ ([int]$script:Fight.KJX) ([string]$script:Fight.KJPose)
+    } else {
+        Draw-KJ ([int]$script:Fight.KJX) ([string]$script:Fight.KJPose)
+        Draw-Hero ([int]$script:Fight.HeroX) ([string]$script:Fight.HeroPose)
+    }
+    if ([int]$script:Fight.Beam -gt 0) {
+        Draw-Beam
+        Draw-ClashCore
+    }
     $pose = [string]$script:Fight.HeroPose
-    if ($pose -eq 'punch' -or $pose -eq 'smear' -or $pose -eq 'thrust') {
+    if ($pose -eq 'punch' -or $pose -eq 'smear' -or $pose -eq 'thrust' -or $pose -eq 'barrageA' -or $pose -eq 'barrageB') {
         $sx = [int]$script:Fight.KJX + 18
         $sy = [int]$script:Fight.Ground - [int]([int]$script:Fight.FigH * 0.55)
-        Fill-Ellipse $sx $sy 3 3 19
-        Fill-Ellipse ($sx + 3) ($sy - 2) 1 1 20
-        Set-Pix ($sx - 2) ($sy + 2) 29
+        if ([string]$script:Fight.KJPose -eq 'dropkick') {
+            $sx = Get-KJDropkickFootX
+            $sy = (Get-ClashY)
+        }
+        if ($pose -eq 'barrageA' -or $pose -eq 'barrageB') {
+            # hit sparks on KJ's body, left of the gloves so both red fists stay readable
+            $hitX = [int]$script:Fight.KJX + 8
+            $hitY = $sy
+            if ($pose -eq 'barrageA') { $hitY = $sy - 6 } else { $hitY = $sy + 5 }
+            Fill-Ellipse $hitX $hitY 2 2 19
+            Set-Pix ($hitX - 2) ($hitY - 2) 20
+            Set-Pix ($hitX + 2) ($hitY + 2) 29
+            Set-Pix ($hitX - 1) ($hitY + 3) 19
+            Set-Pix ($hitX + 1) ($hitY - 3) 20
+        } else {
+            Fill-Ellipse $sx $sy 3 3 19
+            Fill-Ellipse ($sx + 3) ($sy - 2) 1 1 20
+            Set-Pix ($sx - 2) ($sy + 2) 29
+        }
     }
     $kpose = [string]$script:Fight.KJPose
-    if ($kpose -eq 'gut' -or $kpose -eq 'flurry' -or $kpose -eq 'flurry2' -or $kpose -eq 'kick' -or $kpose -eq 'droppunch' -or $kpose -eq 'dropkick') {
+    if ($kpose -eq 'gut' -or $kpose -eq 'flurry' -or $kpose -eq 'flurry2' -or $kpose -eq 'kick' -or $kpose -eq 'droppunch') {
         $sx = [int]$script:Fight.HeroX + 4
         $sy = [int]$script:Fight.Ground - [int]([int]$script:Fight.FigH * 0.5)
         Fill-Ellipse $sx $sy 3 3 19
         Set-Pix ($sx + 3) ($sy - 1) 20
     }
-    if ([int]$script:Fight.Beam -gt 0) { Draw-Beam }
+    if ($kpose -eq 'dropkick') {
+        $sx = Get-KJDropkickFootX
+        $sy = Get-ClashY
+        # sparks just past the soles so the boots stay readable
+        Set-Pix ($sx + 2) ($sy - 9) 19
+        Set-Pix ($sx + 3) ($sy + 9) 20
+        Set-Pix ($sx + 1) ($sy - 11) 18
+        Set-Pix ($sx + 2) ($sy + 11) 18
+    }
     Draw-DustCloud
     Draw-GroundPix
     Draw-DeathMark
@@ -1112,7 +1361,8 @@ function Play-Intro {
 }
 
 function Close-In {
-    $target = [int]$script:Fight.KJX + 22
+    # Leave a gap so both fists, and the afterimages behind them, stay readable.
+    $target = [int]$script:Fight.KJX + 30
     Tween-X 'Hero' $target 8 34
 }
 
@@ -1122,22 +1372,21 @@ function Play-Consecutive {
     Say 'Hero' 'Consecutive Punches!' 900
     $script:Fight.HeroPose = 'wind'
     Hold-Scene 160
-    for ($i = 0; $i -lt 10; $i++) {
-        if ($i % 2 -eq 0) { $script:Fight.HeroPose = 'punch' } else { $script:Fight.HeroPose = 'smear' }
+    $kjHome = [int]$script:Fight.KJX
+    for ($i = 0; $i -lt 16; $i++) {
+        if ($i % 2 -eq 0) { $script:Fight.HeroPose = 'barrageA' } else { $script:Fight.HeroPose = 'barrageB' }
         $script:Fight.KJPose = 'hurt'
-        $script:Fight.KJX = [int]$script:Fight.KJX - 1
-        $hx = [int]$script:Fight.KJX + 16
-        $hy = [int]$script:Fight.Ground - 22
-        Fill-Ellipse $hx $hy 2 2 19
-        Fill-Ellipse ($hx + 2) ($hy - 2) 1 1 20
-        Present 32
-        Flash-White 24
-        Hold-Scene 48
+        $nudge = 0
+        if ($i % 2 -eq 0) { $nudge = -1 }
+        $script:Fight.KJX = $kjHome + $nudge
+        Present 36
+        if ($i % 4 -eq 0) { Flash-White 12 }
+        Hold-Scene 28
     }
     Invoke-Shake 2 4
     $script:Fight.HeroPose = 'idle'
     $script:Fight.KJPose = 'idle'
-    $script:Fight.KJX = [int]$script:Fight.KJX + 4
+    $script:Fight.KJX = $kjHome
     Clear-Say
     Hold-Scene 240
 }
@@ -1196,8 +1445,17 @@ function Play-DeathCounter {
     Tween-X 'KJ' ([int]$script:Fight.HeroX - 26) 6 32
     # vanish and reappear behind
     Flash-White 30
-    $script:Fight.HeroX = [Math]::Max(2, [int]$script:Fight.KJX - 28)
+    $kjNow = [int]$script:Fight.KJX
+    $heroNow = $kjNow - 44
+    if ($heroNow -lt 2) {
+        $shift = 2 - $heroNow
+        $kjNow += $shift
+        $heroNow = 2
+        $script:Fight.KJX = $kjNow
+    }
+    $script:Fight.HeroX = $heroNow
     $script:Fight.HeroFace = 1
+    $script:Fight.KJFace = -1
     $script:Fight.KJPose = 'hurt'
     $script:Fight.HeroPose = 'counter'
     Hold-Scene 160
@@ -1207,16 +1465,17 @@ function Play-DeathCounter {
         Hold-Scene 140
     }
     $script:Fight.Death = 5
-    # spare fist stops short: gold ring, no kill
-    $script:Zoom = 1.25
-    Hold-Scene 200
-    Flash-White 40
-    Invoke-Shake 3 5
+    # Spare: the red fist stops an inch from KJ's face, then a freeze.
+    $script:Fight.HeroPose = 'spare'
+    $script:Fight.KJPose = 'hurt'
     $script:Zoom = 1.0
+    Hold-Scene 640
     $script:Fight.Death = 0
-    Say 'Hero' 'Not yet.' 900
+    Say 'Hero' '...Nah. One punch would end this too fast.' 1400
+    Say 'KJ' 'Big mistake.' 1000
     # reset sides
     $script:Fight.HeroFace = -1
+    $script:Fight.KJFace = 1
     $script:Fight.KJX = 16
     $script:Fight.HeroX = $script:PW - 42
     $script:Fight.KJPose = 'idle'
@@ -1255,19 +1514,38 @@ function Play-Clash {
     $script:Fight.KJPose = 'droppunch'
     Flash-White 30
     Hold-Scene 80
-    # stage 3 flying kick, hero thrust
-    $script:Fight.KJPose = 'dropkick'
+    # stage 3 flying dropkick: leap, body goes flat, feet lead
+    $script:Fight.KJPose = 'crouch'
+    Hold-Scene 70
     $script:Fight.HeroPose = 'thrust'
-    $script:Fight.HeroX = $mid - 4
-    $script:Fight.KJX = $mid - 26
-    $script:Zoom = 1.2
-    Hold-Scene 160
+    $script:Fight.HeroX = $mid + 28
+    $script:Fight.KJPose = 'dropkick'
+    $span = Get-KJFootSpan
+    $fromX = [int]$script:Fight.KJX
+    $contact = Get-DropkickContactX
+    $toX = $contact - $span
+    for ($i = 1; $i -le 12; $i++) {
+        $t = $i / 12.0
+        $script:Fight.KJLift = [int](12 * $t)
+        $script:Fight.KJX = [int]($fromX + ($toX - $fromX) * $t)
+        Present 32
+    }
+    $script:Fight.KJLift = 12
+    $script:Fight.KJX = $toX
+    $script:Zoom = 1.0
+    Hold-Scene 280
 
-    # beam struggle ~3s
+    # beam struggle: KJ stays airborne in the kick, energy off the feet
     $script:Fight.Beam = 1
     $script:Fight.Cracks = 3
     for ($i = 0; $i -lt 48; $i++) {
-        $script:Fight.BeamPush = [int]([Math]::Sin($i / 3.0) * 8)
+        $push = [int]([Math]::Sin($i / 3.0) * 6)
+        $script:Fight.BeamPush = $push
+        $script:Fight.HeroX = $mid + 28 + $push
+        $script:Fight.KJX = (Get-DropkickContactX) - $span
+        $liftBob = 0
+        if (($i % 6) -lt 3) { $liftBob = 1 }
+        $script:Fight.KJLift = 12 + $liftBob
         if ($i % 4 -eq 0) { Invoke-Shake 2 1 } else { Present 40 }
         if ($i -eq 18) { $script:Fight.Cracks = 5 }
     }
@@ -1280,6 +1558,7 @@ function Play-Clash {
         Hold-Scene 120
     }
     $script:Fight.Dust = 0
+    $script:Fight.KJLift = 0
     $script:Fight.KJX = 14
     $script:Fight.HeroX = $script:PW - 40
     $script:Fight.KJPose = 'tired'

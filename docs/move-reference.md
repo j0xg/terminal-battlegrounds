@@ -32,17 +32,18 @@ Ravage was chosen over Swift Sweep because the wiki calls it the longest base mo
 
 Real beats:
 
-- A rapid one-arm barrage. The older wiki GIF names are `Barrage1` and `Barrage2`.
+- A rapid barrage. The older wiki GIF names are `Barrage1` and `Barrage2`.
 - The target stays stunned in place.
 - FloatyZone's comparison describes it as Saitama punching a monster many times in a row.
-- The finisher version is the Boros "Consecutive Normal Punches" reference: faster, one hand, relentless.
+- The finisher version is the Boros "Consecutive Normal Punches" reference: faster, relentless.
 
 Translation:
 
-- Hero plants, pulls the punching arm back, then alternates two extended-arm frames.
-- Each hit gets a small spark, a one-frame flash, and a short hit-stop.
+- Hero plants, pulls both arms back, then fires left and right fists in an alternating barrage.
+- Afterimage fists from both arms sit at several heights.
+- Each hit gets sparks on KJ, a short flash, and a short hit-stop.
 - KJ's hurt frames shake in place instead of sliding away.
-- The last hit holds, then KJ recovers a step. Nobody is knocked out.
+- The last hit holds, then KJ recovers. Nobody is knocked out.
 
 ## Ravage
 
@@ -82,7 +83,10 @@ Translation:
 - Callout: "Death Counter." He waits in a still stance.
 - KJ lunges. The Hero vanishes and reappears behind him.
 - Letters appear one at a time: D E A T H, then the kanji.
-- A red fist grows toward the camera, then stops short. Shockwave, no kill. That is the Spare beat, so the fight can still end in a tie.
+- The red fist stops an inch from KJ's face and holds. That is the Spare beat.
+- Hero: "...Nah. One punch would end this too fast."
+- KJ: "Big mistake."
+- Then KJ activates 20 Series.
 
 ## 20 Series
 
@@ -114,6 +118,8 @@ Real beats, from the KJ wiki and the dropkick thumbnails:
 Translation:
 
 - Three readable stages, matching the name: pull-back, rush punch, flying kick.
+- The kick is airborne: body angled, both legs feet-first, torso leaning back, hair and red aura trailing like a comet.
+- In the clash the feet meet Serious Punch. KJ stays in the kick while red energy comes off the feet.
 - Slow motion on the kick. Black-flash sparks, hit-stop, then the clash takes over before the kick can finish the Hero.
 
 ## Serious Punch
