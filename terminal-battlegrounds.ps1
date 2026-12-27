@@ -26,6 +26,9 @@
 .PARAMETER Height
     Force canvas height. 0 uses the terminal height.
 
+.PARAMETER Diagnose
+    Print host, console, and VT details. On failure, also write a log file.
+
 .EXAMPLE
     pwsh ./terminal-battlegrounds.ps1
 
@@ -49,7 +52,9 @@ param(
 
     [int]$Width = 0,
 
-    [int]$Height = 0
+    [int]$Height = 0,
+
+    [switch]$Diagnose
 )
 
 Set-StrictMode -Version 2
@@ -79,13 +84,34 @@ $script:CH = 24
 $script:CharRows = $null
 $script:FgRows = $null
 $script:Compact = $false
+$script:VtEnabled = $false
+$script:VtDetail = ''
+$script:DiagLog = $null
+$script:LastError = $null
+$script:KeysDrained = $false
 
 function Test-WindowsHost {
     return ($env:OS -eq 'Windows_NT') -or ($PSVersionTable.PSVersion.Major -lt 6)
 }
 
+function Write-Diag([string]$Message) {
+    if (-not $Diagnose) { return }
+    $line = ('[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $Message)
+    try {
+        if ($script:DiagLog) {
+            Add-Content -LiteralPath $script:DiagLog -Value $line -Encoding ASCII
+        }
+    } catch { }
+}
+
 function Enable-WindowsAnsi {
-    if (-not (Test-WindowsHost)) { return }
+    $script:VtEnabled = $false
+    $script:VtDetail = ''
+    if (-not (Test-WindowsHost)) {
+        $script:VtEnabled = $true
+        $script:VtDetail = 'non-Windows host'
+        return $true
+    }
     try {
         $typeName = 'TerminalBattlegroundsNative'
         $existing = $null
@@ -103,16 +129,39 @@ public static class TerminalBattlegroundsNative {
     public static extern bool SetConsoleMode(IntPtr hConsoleHandle, uint dwMode);
 }
 '@
-            Add-Type -TypeDefinition $sig | Out-Null
+            Add-Type -TypeDefinition $sig -ErrorAction Stop | Out-Null
         }
         $stdout = [TerminalBattlegroundsNative]::GetStdHandle(-11)
-        $mode = [uint32]0
-        if ([TerminalBattlegroundsNative]::GetConsoleMode($stdout, [ref]$mode)) {
-            $enableVt = [uint32]0x0004
-            [void][TerminalBattlegroundsNative]::SetConsoleMode($stdout, ($mode -bor $enableVt))
+        if ($stdout -eq [IntPtr]::Zero -or $stdout -eq [IntPtr](-1)) {
+            $script:VtDetail = 'GetStdHandle failed'
+            return $false
         }
+        [uint32]$mode = 0
+        if (-not [TerminalBattlegroundsNative]::GetConsoleMode($stdout, [ref]$mode)) {
+            $script:VtDetail = 'GetConsoleMode failed'
+            return $false
+        }
+        # ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING
+        [uint32]$desired = $mode -bor 0x0001 -bor 0x0004
+        if (-not [TerminalBattlegroundsNative]::SetConsoleMode($stdout, $desired)) {
+            $script:VtDetail = ('SetConsoleMode failed, mode=0x{0:X}' -f $mode)
+            return $false
+        }
+        [uint32]$check = 0
+        if (-not [TerminalBattlegroundsNative]::GetConsoleMode($stdout, [ref]$check)) {
+            $script:VtDetail = 'GetConsoleMode recheck failed'
+            return $false
+        }
+        if (($check -band 0x0004) -eq 0) {
+            $script:VtDetail = ('VT bit not set, mode=0x{0:X}' -f $check)
+            return $false
+        }
+        $script:VtEnabled = $true
+        $script:VtDetail = ('VT enabled, mode=0x{0:X}' -f $check)
+        return $true
     } catch {
-        # Older hosts keep going; we degrade later if ANSI is unusable.
+        $script:VtDetail = $_.Exception.Message
+        return $false
     }
 }
 
@@ -123,6 +172,11 @@ function Test-AnsiSupport {
     try {
         if ([Console]::IsOutputRedirected) { return $false }
     } catch { }
+    if (Test-WindowsHost) {
+        # Windows PowerShell 5.1 has no SupportsVirtualTerminal. Trust the VT bit we set.
+        if (-not $script:VtEnabled) { return $false }
+        return $true
+    }
     if ($PSVersionTable.PSVersion.Major -ge 7) {
         try {
             if (-not $Host.UI.SupportsVirtualTerminal) { return $false }
@@ -132,8 +186,8 @@ function Test-AnsiSupport {
 }
 
 function Get-TermSize {
-    $w = 80
-    $h = 24
+    $w = 0
+    $h = 0
     try {
         $cw = [int][Console]::WindowWidth
         $ch = [int][Console]::WindowHeight
@@ -143,13 +197,24 @@ function Get-TermSize {
     try {
         $rw = [int]$Host.UI.RawUI.WindowSize.Width
         $rh = [int]$Host.UI.RawUI.WindowSize.Height
-        if ($rw -gt 0) { $w = $rw }
-        if ($rh -gt 0) { $h = $rh }
+        # Prefer the visible window, never the scrollback buffer.
+        if ($rw -gt 0) {
+            if ($w -le 0 -or $rw -lt $w) { $w = $rw }
+        }
+        if ($rh -gt 0) {
+            if ($h -le 0 -or $rh -lt $h) { $h = $rh }
+        }
+    } catch { }
+    try {
+        $bw = [int][Console]::BufferWidth
+        if ($bw -gt 0 -and $w -gt $bw) { $w = $bw }
     } catch { }
     if ($Width -gt 0) { $w = $Width }
     if ($Height -gt 0) { $h = $Height }
-    if ($w -lt 20) { $w = 80 }
-    if ($h -lt 10) { $h = 24 }
+    if ($w -le 0) { $w = 80 }
+    if ($h -le 0) { $h = 24 }
+    # conhost wraps when a write fills the last column, which scrolls the frame away.
+    if ((Test-WindowsHost) -and $Width -le 0 -and $w -gt 1) { $w = $w - 1 }
     return @{ W = $w; H = $h }
 }
 
@@ -166,7 +231,9 @@ function Restore-Terminal {
     $script:Restored = $true
     $e = $script:Esc
     try {
-        if ($script:UseAnsi) {
+        # Always attempt VT restore sequences if we entered the alternate screen.
+        # Leaving the user inside it hides the prompt and any error text.
+        if ($script:AltScreen -or $script:UseAnsi) {
             Write-Raw ($e + '[0m' + $e + '[?25h')
             if ($script:AltScreen) {
                 Write-Raw ($e + '[?1049l')
@@ -182,8 +249,29 @@ function Restore-Terminal {
     try { [Console]::TreatControlCAsInput = $script:PrevTreatCtrlC } catch { }
 }
 
+function Clear-StartupKeys {
+    # Windows PowerShell leaves the launching Enter key-up in the console buffer.
+    # Drain it, and anything typed ahead, before the animation starts reading keys.
+    try { Start-Sleep -Milliseconds 60 } catch { }
+    $until = [datetime]::UtcNow.AddMilliseconds(180)
+    try {
+        while ([datetime]::UtcNow -lt $until) {
+            $saw = $false
+            while ([Console]::KeyAvailable) {
+                $saw = $true
+                $null = [Console]::ReadKey($true)
+            }
+            if (-not $saw) { Start-Sleep -Milliseconds 20 }
+        }
+    } catch { }
+    $script:KeysDrained = $true
+}
+
 function Initialize-Terminal {
-    Enable-WindowsAnsi
+    $script:Restored = $false
+    $script:Abort = $false
+    $script:AltScreen = $false
+    $null = Enable-WindowsAnsi
 
     $script:UseAnsi = Test-AnsiSupport
     $script:UseColor = $script:UseAnsi -and (-not $NoColor)
@@ -201,6 +289,8 @@ function Initialize-Terminal {
     # Read Ctrl+C as a key so we can restore the terminal ourselves.
     try { [Console]::TreatControlCAsInput = $true } catch { }
 
+    Clear-StartupKeys
+
     if ($script:UseAnsi) {
         $e = $script:Esc
         Write-Raw ($e + '[?1049h' + $e + '[?25l' + $e + '[2J' + $e + '[H')
@@ -209,13 +299,19 @@ function Initialize-Terminal {
     } else {
         try { Clear-Host } catch { }
         try { [Console]::CursorVisible = $false } catch { }
+        try { [Console]::SetCursorPosition(0, 0) } catch { }
     }
+
+    Write-Diag ('ansi={0} color={1} unicode={2} vt={3}' -f $script:UseAnsi, $script:UseColor, $script:UseUnicode, $script:VtDetail)
 }
 
 function Read-AbortKeys {
+    if (-not $script:KeysDrained) { return }
     try {
         while ([Console]::KeyAvailable) {
             $key = [Console]::ReadKey($true)
+            # Ignore the key-up / Enter that launched the script if it arrives late.
+            if ($key.Key -eq [ConsoleKey]::Enter) { continue }
             $ctrl = [int]$key.Modifiers -band [int][ConsoleModifiers]::Control
             if ($key.Key -eq [ConsoleKey]::C -and $ctrl) { $script:Abort = $true }
             elseif ($key.Key -eq [ConsoleKey]::Escape) { $script:Abort = $true }
@@ -432,13 +528,27 @@ function Show-Canvas {
 
         if ($script:UseColor) { [void]$sb.Append($script:Palette['Reset']) }
         if ($script:UseAnsi) { [void]$sb.Append($e + '[K') }
-        if (-not $script:UseAnsi) { [void]$sb.Append([Environment]::NewLine) }
     }
 
-    if (-not $script:UseAnsi) {
-        try { [Console]::SetCursorPosition(0, 0) } catch { try { Clear-Host } catch { } }
+    if ($script:UseAnsi) {
+        Write-Raw $sb.ToString()
+        return
     }
-    Write-Raw $sb.ToString()
+
+    # conhost without VT: paint each row in place so the buffer does not scroll.
+    $plain = $sb.ToString()
+    $rowWidth = $script:CW
+    for ($row = 0; $row -lt $script:CH; $row++) {
+        $start = $row * $rowWidth
+        if (($start + $rowWidth) -gt $plain.Length) { break }
+        $line = $plain.Substring($start, $rowWidth)
+        try {
+            [Console]::SetCursorPosition(0, $row)
+            [Console]::Write($line)
+        } catch {
+            Write-Raw ($line + [Environment]::NewLine)
+        }
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -1372,8 +1482,47 @@ function Show-TooSmall([int]$W, [int]$H) {
 
 function Show-NeedTerminal {
     Write-Host ''
-    Write-Host 'Terminal Battlegrounds needs a real terminal (pwsh, not a redirected pipe).'
-    Write-Host 'Try:  pwsh ./terminal-battlegrounds.ps1'
+    Write-Host 'Terminal Battlegrounds needs a real console window, not a redirected pipe.'
+    Write-Host 'Windows PowerShell:  powershell -ExecutionPolicy Bypass -File .\terminal-battlegrounds.ps1'
+    Write-Host 'PowerShell 7:        pwsh -File ./terminal-battlegrounds.ps1'
+    Write-Host ''
+}
+
+function Get-DiagText {
+    $size = Get-TermSize
+    $lines = @(
+        ('PSVersion: {0}' -f $PSVersionTable.PSVersion),
+        ('Host: {0}' -f $Host.Name),
+        ('OS: {0}' -f $env:OS),
+        ('Window: {0}x{1}' -f $size.W, $size.H),
+        ('Ansi: {0}' -f $script:UseAnsi),
+        ('VT: {0}' -f $script:VtDetail),
+        ('AltScreen: {0}' -f $script:AltScreen)
+    )
+    try { $lines += ('ConsoleWindow: {0}x{1}' -f [Console]::WindowWidth, [Console]::WindowHeight) } catch { }
+    try { $lines += ('ConsoleBuffer: {0}x{1}' -f [Console]::BufferWidth, [Console]::BufferHeight) } catch { }
+    try { $lines += ('Redirected: {0}' -f [Console]::IsOutputRedirected) } catch { }
+    return ($lines -join [Environment]::NewLine)
+}
+
+function Write-VisibleError([string]$Message, $ErrorRecord) {
+    Restore-Terminal
+    Write-Host ''
+    Write-Host 'Terminal Battlegrounds failed:'
+    Write-Host $Message
+    if ($ErrorRecord) {
+        try { Write-Host $ErrorRecord.ScriptStackTrace } catch { }
+        try { Write-Host ('At: {0}' -f $ErrorRecord.InvocationInfo.PositionMessage) } catch { }
+    }
+    if ($Diagnose) {
+        Write-Host ''
+        Write-Host (Get-DiagText)
+        if ($script:DiagLog) {
+            Write-Host ('Diagnose log: {0}' -f $script:DiagLog)
+        }
+    } else {
+        Write-Host 'Re-run with -Diagnose for host and console details.'
+    }
     Write-Host ''
 }
 
@@ -1396,10 +1545,16 @@ if ($size.W -lt 72 -or $size.H -lt 22) {
 
 $script:Palette = $null
 $exitCode = 0
-trap {
-    Restore-Terminal
-    break
+if ($Diagnose) {
+    try {
+        $script:DiagLog = Join-Path ([System.IO.Path]::GetTempPath()) 'terminal-battlegrounds-diagnose.log'
+        Set-Content -LiteralPath $script:DiagLog -Value 'Terminal Battlegrounds diagnose' -Encoding ASCII
+    } catch {
+        $script:DiagLog = $null
+    }
+    Write-Host (Get-DiagText)
 }
+
 try {
     Initialize-Terminal
     $script:Palette = New-Palette
@@ -1411,13 +1566,22 @@ try {
     } while ($Loop -and -not $script:Abort)
 } catch [System.OperationCanceledException] {
     $exitCode = 0
+    Write-Diag 'stopped by user'
 } catch {
     $exitCode = 1
-    Restore-Terminal
-    Write-Host ('Animation error: ' + $_.Exception.Message)
-    Write-Host $_.ScriptStackTrace
+    $script:LastError = $_
+    Write-Diag ('error: ' + $_.Exception.Message)
 } finally {
     Restore-Terminal
+}
+
+if ($script:LastError) {
+    Write-VisibleError $script:LastError.Exception.Message $script:LastError
+}
+
+if ($Diagnose -and -not $script:LastError) {
+    Write-Host 'Diagnose: animation finished.'
+    if ($script:DiagLog) { Write-Host ('Diagnose log: {0}' -f $script:DiagLog) }
 }
 
 if ($exitCode -ne 0) { exit $exitCode }

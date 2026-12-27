@@ -10,31 +10,49 @@ This is a personal showcase toy: original ASCII art, no game assets, just a fan 
 
 ## Try it
 
-PowerShell 7+ (`pwsh`) on Windows, macOS, or Linux. No extra modules.
+Works in Windows PowerShell 5.1 and PowerShell 7+ (`pwsh`), in the classic console window and in Windows Terminal. No extra modules.
+
+Use a window of at least 72×22. Bigger looks better. Quit with `Ctrl+C` or `Q`.
+
+### Windows PowerShell 5.1
+
+From the repo folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\terminal-battlegrounds.ps1
+```
+
+Or download the script and run it:
+
+```powershell
+irm https://raw.githubusercontent.com/j0xg/terminal-battlegrounds/main/terminal-battlegrounds.ps1 -OutFile terminal-battlegrounds.ps1
+powershell -ExecutionPolicy Bypass -File .\terminal-battlegrounds.ps1
+```
+
+### PowerShell 7
 
 ```bash
 git clone https://github.com/j0xg/terminal-battlegrounds.git
 cd terminal-battlegrounds
-pwsh ./terminal-battlegrounds.ps1
+pwsh -File ./terminal-battlegrounds.ps1
 ```
 
-Or from a terminal, without cloning:
+You can also stay in the current session:
 
 ```powershell
 irm https://raw.githubusercontent.com/j0xg/terminal-battlegrounds/main/terminal-battlegrounds.ps1 | iex
 ```
 
-Windows PowerShell 5.1 works in Windows Terminal. If ANSI color is missing, the fight still plays in plain characters. Use a window of at least 72×22; bigger looks better.
-
-Quit with `Ctrl+C` or `Q`.
+If a run fails, the error is printed after the terminal is restored. Add `-Diagnose` to print the PowerShell version, console size, and VT status.
 
 ## Options
 
 ```powershell
-pwsh ./terminal-battlegrounds.ps1 -Speed 1.5
-pwsh ./terminal-battlegrounds.ps1 -Scene Ultimate
-pwsh ./terminal-battlegrounds.ps1 -Loop
-pwsh ./terminal-battlegrounds.ps1 -NoColor
+powershell -ExecutionPolicy Bypass -File .\terminal-battlegrounds.ps1 -Speed 1.5
+pwsh -File ./terminal-battlegrounds.ps1 -Scene Ultimate
+pwsh -File ./terminal-battlegrounds.ps1 -Loop
+pwsh -File ./terminal-battlegrounds.ps1 -NoColor
+pwsh -File ./terminal-battlegrounds.ps1 -Diagnose
 ```
 
 | Option | What it does |
@@ -43,8 +61,9 @@ pwsh ./terminal-battlegrounds.ps1 -NoColor
 | `-Loop` | Replay until you quit. |
 | `-NoColor` | Skip ANSI color. |
 | `-Scene` | `Full` (default), `Intro`, `Combo`, or `Ultimate`. |
+| `-Diagnose` | Print host and console details, and keep a log if the run fails. |
 
-`Get-Help ./terminal-battlegrounds.ps1 -Full` lists the same details.
+`Get-Help .\terminal-battlegrounds.ps1 -Full` lists the same details.
 
 ## Note
 
