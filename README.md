@@ -10,6 +10,15 @@ Each fighter calls the move by name. There are no health bars or HUD.
 
 The fighters are original half-block pixel art. Each terminal cell holds two pixels, so the bodies, capes, hair, and clash effects can fill the frame. This is a personal showcase toy, with no game assets.
 
+## Run it on Windows
+
+```powershell
+irm https://raw.githubusercontent.com/j0xg/terminal-battlegrounds/main/terminal-battlegrounds.ps1 -OutFile tb.ps1
+powershell -ExecutionPolicy Bypass -File .\tb.ps1
+```
+
+Run it from an open PowerShell window. Double-clicking or using 'Run with PowerShell' closes the window instantly.
+
 ## Try it
 
 Works in Windows PowerShell 5.1 and PowerShell 7+ (`pwsh`), in the classic console window and in Windows Terminal. No extra modules.
