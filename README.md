@@ -2,7 +2,7 @@
 
 A KJ-inspired fight, rendered entirely in your terminal.
 
-KJ and Jin meet under a night sky, trade a few words, and then the fight starts. KJ calls each move as it lands: a dash, Weak Seasons, Ravage, the Twenty-Twenty-Twenty Series, and Collateral Ruin. The screen shakes, and a big KO ends it.
+KJ and The Strongest Hero meet under a night sky, introduce themselves, and then the fight starts. KJ calls each move as it lands: Ravage, Swift Sweep, Wall Combo, Spiraling Storm, then 20 Series, 20-20-20 Dropkick, Five Seasons, and Collateral Ruin. The screen shakes, and a big KO ends it.
 
 ![Terminal Battlegrounds demo](assets/demo.gif)
 
