@@ -5,8 +5,8 @@
 
 .DESCRIPTION
     A fan-made homage fight scene: The Strongest Hero and KJ introduce
-    themselves, the Hero controls the base exchange, Serious Mode sets up
-    Death Counter, and KJ's 20-20-20 Dropkick breaks through it.
+    themselves, trade Consecutive Punches, Ravage, and Death Counter,
+    then collide Serious Punch with 20-20-20 Dropkick and end in a draw.
     Original ASCII art only. Not affiliated with Roblox or The Strongest Battlegrounds.
 
 .PARAMETER Speed
@@ -351,7 +351,7 @@ function New-Palette {
             Foe = ''; FoeHurt = ''; Spark = ''; Impact = ''; Aura = ''; AuraHot = ''
             Ground = ''; UI = ''; HP = ''; HPMid = ''; HPLow = ''; HPBack = ''
             White = ''; Gold = ''; Combo = ''; KO = ''; Flash = ''; Dust = ''
-            Banner = ''; Shadow = ''
+            Banner = ''; Shadow = ''; Suit = ''; Hair = ''; Ink = ''
         }
         return $plain
     }
@@ -359,9 +359,12 @@ function New-Palette {
         Reset   = $e + '[0m'
         Dim     = $e + '[38;5;245m'
         Title   = $e + '[38;5;51m'
-        KJ      = $e + '[38;5;220m'
-        KJDark  = $e + '[38;5;178m'
+        KJ      = $e + '[38;5;252m'
+        KJDark  = $e + '[38;5;245m'
         Cape    = $e + '[38;5;255m'
+        Suit    = $e + '[38;5;220m'
+        Hair    = $e + '[38;5;195m'
+        Ink     = $e + '[38;5;238m'
         Foe     = $e + '[38;5;75m'
         FoeHurt = $e + '[38;5;203m'
         Spark   = $e + '[38;5;227m'
@@ -573,337 +576,438 @@ function Show-Canvas {
 function Get-Glyphs {
     if ($script:UseUnicode) {
         return @{
-            HBar   = [string][char]0x2588
-            HEmpty = [string][char]0x2591
             Ground = [string][char]0x2580
             Spark  = '*'
             Star   = '+'
         }
     }
     return @{
-        HBar   = '#'
-        HEmpty = '-'
         Ground = '='
         Spark  = '*'
         Star   = '+'
     }
 }
 
+function New-Sprite([string[]]$Rows) {
+    return $Rows
+}
+
+# 16x12. KJ faces right. Hero faces left.
 $script:KJ = @{
     Idle = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |\    ',
-        '  ~  |  | \   ',
-        '     |  |     ',
-        '    _|  |_    '
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |\   ',
+        '  / |      | \  ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
     )
-    IdleBob = @(
-        '              ',
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |\    ',
-        '     |  |     ',
-        '    _|  |_    '
+    IdleB = @(
+        '                ',
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |\   ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
     )
-    Dash = @(
-        '    ____      ',
-        '   /    \     ',
-        '  | o  o |    ',
-        '  |  --  |    ',
-        '   \____/     ',
-        '  ~/|  |\     ',
-        ' ~  |  | \__  ',
-        '    |  |      ',
-        '   _|  |_     '
+    Crouch = @(
+        '                ',
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '  / |      |    ',
+        ' /  |      |\   ',
+        '    |      | \  ',
+        '   _|      |_   ',
+        '  /          \  ',
+        '                '
     )
-    Punch1 = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |\___ ',
-        '  ~  |  |     ',
-        '     |  |     ',
-        '    _|  |_    '
+    Gut = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |    ',
+        '  / |      |==> ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
     )
-    Punch2 = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '  _~/|  |     ',
-        ' /   |  |\___ ',
-        '     |  |     ',
-        '    _|  |_    '
+    PunchA = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   -  -   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |    ',
+        '  / |      |>>> ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
     )
-    Punch3 = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | -  - |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |\    ',
-        '  ~  |  | === ',
-        '     |  |     ',
-        '    _|  |_    '
+    PunchB = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '    |      |\   ',
+        ' <<<|      | \  ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
     )
     Upper = @(
-        '     ____  /  ',
-        '    /    \/   ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |     ',
-        '  ~  |  |     ',
-        '     |  |     ',
-        '    _|  |_    '
+        '   /^\  /^\  /  ',
+        '  /  \/\/  \/   ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |    ',
+        '  / |      |    ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
     )
-    Stance = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '  /  |  |  \  ',
-        ' |   |  |   | ',
-        '     |  |     ',
-        '    _|  |_    '
-    )
-    Thrust = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |     ',
-        '  ~  |  |==== ',
-        '     |  |==== ',
-        '    _|  |_    '
-    )
-    Win = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | ^  ^ |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '  \  |  |  /  ',
-        '   \ |  | /   ',
-        '     |  |     ',
-        '    _|  |_    '
-    )
-    Sweep = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | o  o |   ',
-        '   |  --  |   ',
-        '    \____/    ',
-        '   ~/|  |     ',
-        '  ~  |  |___  ',
-        '     |  |     ',
-        '    _|  |_    '
+    Spin = @(
+        '    /^\  /^\    ',
+        '   /  \/\/  \   ',
+        '  |   o  o   |  ',
+        '  |    --    |  ',
+        '   \________/   ',
+        '  --|      |--  ',
+        '    |      |    ',
+        '   /|      |\   ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /          \  ',
+        '                '
     )
     Kick = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | -  - |   ',
-        '   |  --  |   ',
-        '    \____/====',
-        '   ~/|  |     ',
-        '  ~  |  |     ',
-        '     |  |     ',
-        '    _|  |_    '
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   -  -   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |    ',
+        '  / |      |    ',
+        '    |      |=== ',
+        '    |      |    ',
+        '   _|      |    ',
+        '  / |           ',
+        '    |           '
+    )
+    Awaken = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '  / |      | \  ',
+        ' /  |      |  \ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
+    )
+    DropWind = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   o  o   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        ' \  |      |  / ',
+        '  \ |      | /  ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /          \  ',
+        '                '
+    )
+    Dash = @(
+        '  /^\  /^\      ',
+        ' /  \/\/  \     ',
+        '|   o  o   |    ',
+        '|    --    |    ',
+        ' \________/     ',
+        '  /|      |\    ',
+        ' / |      | \__ ',
+        '   |      |     ',
+        '   |      |     ',
+        '  _|      |_    ',
+        ' /           \  ',
+        '                '
+    )
+    DropPunch = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   -  -   |   ',
+        ' |    --    |   ',
+        '  \________/    ',
+        '   /|      |    ',
+        '  / |      |##> ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
+    )
+    DropKick = @(
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   -  -   |   ',
+        ' |    --    |   ',
+        '  \________/====',
+        '   /|      |    ',
+        '  / |      |    ',
+        '    |      |    ',
+        '   /        \   ',
+        '                ',
+        '                ',
+        '                '
     )
     Hurt = @(
-        '     ____     ',
-        '    /    \    ',
-        '   | x  x |   ',
-        '   |  ~~  |   ',
-        '    \____/    ',
-        '    |  |      ',
-        '   ~/|  |\    ',
-        '     |  |     ',
-        '    _|  |_    '
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   x  x   |   ',
+        ' |    ~~    |   ',
+        '  \________/    ',
+        '    |      |    ',
+        '   /|      |\   ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  / |      | \  ',
+        '    |      |    '
+    )
+    Air = @(
+        '                ',
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   x  x   |   ',
+        ' |    ~~    |   ',
+        '  \________/    ',
+        '   /|      |\   ',
+        '    |      |    ',
+        '   /        \   ',
+        '                ',
+        '                ',
+        '                '
+    )
+    Tired = @(
+        '                ',
+        '   /^\  /^\     ',
+        '  /  \/\/  \    ',
+        ' |   -  -   |   ',
+        ' |    __    |   ',
+        '  \________/    ',
+        '    |      |    ',
+        '   /|      |\   ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /          \  ',
+        '                '
     )
 }
 
-$script:Foe = @{
+$script:Hero = @{
     Idle = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        '   /|  |\~   ',
-        '  / |  | ~   ',
-        '    |  |     ',
-        '   _|  |_    '
+        '    .------.    ',
+        '   /        \   ',
+        '  |   o  o   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |~~  ',
+        ' ~  |      |  ~ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
     )
-    IdleBob = @(
-        '             ',
-        '    ____     ',
-        '   /    \    ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        '   /|  |\~   ',
-        '    |  |     ',
-        '   _|  |_    '
+    IdleB = @(
+        '                ',
+        '    .------.    ',
+        '   /        \   ',
+        '  |   o  o   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |~~  ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
     )
-    Hurt = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | x  x |   ',
-        '  |  ~~  |   ',
-        '   \____/    ',
-        '    |  |     ',
-        '   /|  |\~   ',
-        '    |  |     ',
-        '   _|  |_    '
+    Wind = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   o  o   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |\   ',
+        ' ~  |      | \  ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
     )
-    Guard = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        '  /||  ||\~  ',
-        '    |  |     ',
-        '    |  |     ',
-        '   _|  |_    '
+    PunchA = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   -  -   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '<==\|      |~~  ',
+        ' ~  |      |  ~ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
     )
-    Punch = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        ' __/|  |\~   ',
-        '    |  | ~   ',
-        '    |  |     ',
-        '   _|  |_    '
+    PunchB = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   o  o   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |/   ',
+        ' ~  |      |<== ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
     )
-    Air = @(
-        '   \____/    ',
-        '   |x  x|    ',
-        '   | ~~ |    ',
-        '  /|    |\~  ',
-        '    |  |     ',
-        '   /    \    ',
-        '             ',
-        '             ',
-        '             '
-    )
-    Launch = @(
-        '             ',
-        '   \____/    ',
-        '   |o  o|    ',
-        '   | -- |    ',
-        '  /|    |\~  ',
-        '    |  |     ',
-        '   /    \    ',
-        '             ',
-        '             '
-    )
-    Down = @(
-        '             ',
-        '             ',
-        '             ',
-        '             ',
-        '             ',
-        '  ______     ',
-        ' / x  x \__  ',
-        ' \______/    ',
-        '             '
-    )
-    Shove = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        ' __/|  |\~   ',
-        '/   |  | ~   ',
-        '    |  |     ',
-        '   _|  |_    '
-    )
-    Upper = @(
-        '    ____ /   ',
-        '   /    \/   ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        '   /|  |     ',
-        '  / |  |\~   ',
-        '    |  |     ',
-        '   _|  |_    '
-    )
-    Serious = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | -  - |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        '   /|__|\    ',
-        '    |  |     ',
-        '    |  |     ',
-        '   _|  |_    '
+    Clasp = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   -  -   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|  /\  |~~  ',
+        ' ~  | /  \ |  ~ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
     )
     Counter = @(
-        '    ____     ',
-        '   /    \    ',
-        '  | o  o |   ',
-        '  |  --  |   ',
-        '   \____/    ',
-        '  /||  ||\   ',
-        '    |  |     ',
-        '    |  |     ',
-        '   _|  |_    '
+        '    .------.    ',
+        '   /        \   ',
+        '  |   o  o   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |~~  ',
+        ' ~ /|      |\ ~ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
+    )
+    PunchWind = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   o  o   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |    ',
+        ' ~  |      |\   ',
+        '    |      | \  ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
+    )
+    PunchOut = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   -  -   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '<###|      |~~  ',
+        ' ~  |      |  ~ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
+    )
+    Hurt = @(
+        '    .------.    ',
+        '   /        \   ',
+        '  |   x  x   |  ',
+        '  |    ~~    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |~~  ',
+        ' ~  |      |  ~ ',
+        '    |      |    ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /_|      |_\  '
+    )
+    Air = @(
+        '                ',
+        '    .------.    ',
+        '   /        \   ',
+        '  |   x  x   |  ',
+        '  |    ~~    |  ',
+        '   \________/   ',
+        '   /|      |\   ',
+        '    |      |    ',
+        '   /        \   ',
+        '                ',
+        '                ',
+        '                '
+    )
+    Tired = @(
+        '                ',
+        '    .------.    ',
+        '   /        \   ',
+        '  |   -  -   |  ',
+        '  |    __    |  ',
+        '   \________/   ',
+        '    |      |    ',
+        '  ~~|      |~~  ',
+        ' ~  |      |  ~ ',
+        '    |      |    ',
+        '   _|      |_   ',
+        '  /          \  '
     )
 }
 
 $script:TitleArt = @(
-    '              _____ _____ ____  __  __ ___ _   _    _    _                   ',
-    '             |_   _| ____|  _ \|  \/  |_ _| \ | |  / \  | |                  ',
-    '               | | |  _| | |_) | |\/| || ||  \| | / _ \ | |                  ',
-    '               | | | |___|  _ <| |  | || || |\  |/ ___ \| |___               ',
-    '               |_| |_____|_| \_\_|  |_|___|_| \_/_/   \_\_____|              ',
-    ' ____   _  _____ _____ _     _____ ____ ____   ___  _   _ _   _ ____  ____   ',
-    '| __ ) / \|_   _|_   _| |   | ____/ ___|  _ \ / _ \| | | | \ | |  _ \/ ___|  ',
-    '|  _ \/ _ \ | |   | | | |   |  _|| |  _| |_) | | | | | | |  \| | | | \___ \  ',
-    '| |_) / ___ \| |   | | | |___| |__| |_| |  _ <| |_| | |_| | |\  | |_| |___) |',
-    '|____/_/   \_\_|   |_| |_____|_____\____|_| \_\\___/ \___/|_| \_|____/|____/ '
-)
-
-$script:TitleSmall = @(
-    ' TERMINAL BATTLEGROUNDS ',
-    'KJ vs THE STRONGEST HERO'
-)
-
-$script:KOArt = @(
-    ' _  __   ___  ',
-    '| |/ /  / _ \ ',
-    '| '' /  | | | |',
-    '| . \  | |_| |',
-    '|_|\_\  \___/ '
-)
-
-$script:KOBig = @(
-    '##    ##   #######  ',
-    '##   ##   ##     ## ',
-    '##  ##    ##     ## ',
-    '#####     ##     ## ',
-    '##  ##    ##     ## ',
-    '##   ##   ##     ## ',
-    '##    ##   #######  '
+    'TERMINAL BATTLEGROUNDS',
+    'KJ  vs  THE STRONGEST HERO'
 )
 
 # ---------------------------------------------------------------------------
@@ -911,46 +1015,46 @@ $script:KOBig = @(
 # ---------------------------------------------------------------------------
 
 $script:State = $null
+$script:SpriteH = 12
+$script:SpriteW = 16
 
 function New-FightState {
-    $ground = $script:CH - 4
-    $kjH = 9
-    $kjY = $ground - $kjH
-    if ($kjY -lt 4) { $kjY = 4 }
-    $left = 4
-    $right = $script:CW - 18
+    $ground = $script:CH - 3
+    $top = $ground - $script:SpriteH
+    if ($top -lt 6) { $top = 6 }
+    $left = 3
+    $right = $script:CW - 20
     if ($right -lt 28) { $right = 28 }
     return @{
         GroundY   = $ground
         KJX       = $left
-        KJY       = $kjY
-        FoeX      = $right
-        FoeY      = $kjY
+        KJY       = $top
+        HeroX     = $right
+        HeroY     = $top
         KJPose    = 'Idle'
-        FoePose   = 'Idle'
+        HeroPose  = 'Idle'
         Speaker   = ''
         Line      = ''
-        Caption   = ''
-        CaptionFg = 'Gold'
         Particles = New-Object System.Collections.ArrayList
-        DimStage  = $false
+        Rings     = New-Object System.Collections.ArrayList
+        Cracks    = New-Object System.Collections.ArrayList
         Aura      = 0
         HeroAura  = 0
-        ShowWall  = $false
-        Rings     = New-Object System.Collections.ArrayList
+        Smoke     = 0
+        SkyClear  = $false
     }
 }
 
 function Get-KJSprite {
-    $pose = $script:State.KJPose
+    $pose = [string]$script:State.KJPose
     if ($script:KJ.ContainsKey($pose)) { return $script:KJ[$pose] }
     return $script:KJ['Idle']
 }
 
-function Get-FoeSprite {
-    $pose = $script:State.FoePose
-    if ($script:Foe.ContainsKey($pose)) { return $script:Foe[$pose] }
-    return $script:Foe['Idle']
+function Get-HeroSprite {
+    $pose = [string]$script:State.HeroPose
+    if ($script:Hero.ContainsKey($pose)) { return $script:Hero[$pose] }
+    return $script:Hero['Idle']
 }
 
 function Add-Particle([int]$X, [int]$Y, [int]$VX, [int]$VY, [int]$Life, [string]$Ch, [string]$Fg) {
@@ -960,25 +1064,42 @@ function Add-Particle([int]$X, [int]$Y, [int]$VX, [int]$VY, [int]$Life, [string]
 }
 
 function Add-Burst([int]$X, [int]$Y, [int]$Count, [string]$Fg) {
-    $glyphs = @('*', '+', '''', '.', 'x', '`')
+    $glyphs = @('*', '+', '.', 'x', '`', '''')
     for ($i = 0; $i -lt $Count; $i++) {
         $vx = Get-Random -Minimum -3 -Maximum 4
-        $vy = Get-Random -Minimum -2 -Maximum 3
-        $life = Get-Random -Minimum 3 -Maximum 8
+        $vy = Get-Random -Minimum -2 -Maximum 2
+        $life = Get-Random -Minimum 3 -Maximum 7
         $ch = $glyphs[(Get-Random -Minimum 0 -Maximum $glyphs.Count)]
         Add-Particle $X $Y $vx $vy $life $ch $Fg
     }
 }
 
+function Add-Dust([int]$X, [int]$Y, [int]$Count) {
+    for ($i = 0; $i -lt $Count; $i++) {
+        Add-Particle ($X + (Get-Random -Minimum -2 -Maximum 3)) $Y (Get-Random -Minimum -2 -Maximum 3) -1 5 '.' 'Dust'
+    }
+}
+
+function Add-Debris([int]$X, [int]$Y, [int]$Count) {
+    for ($i = 0; $i -lt $Count; $i++) {
+        $ch = '#'
+        if ($i % 2 -eq 0) { $ch = '%' }
+        Add-Particle $X $Y (Get-Random -Minimum -4 -Maximum 5) (Get-Random -Minimum -3 -Maximum 0) 8 $ch 'Dust'
+    }
+}
+
+function Add-Crack([int]$X) {
+    [void]$script:State.Cracks.Add($X)
+}
+
 function Step-Particles {
     $alive = New-Object System.Collections.ArrayList
+    $ground = [int]$script:State.GroundY
     foreach ($p in $script:State.Particles) {
         $p.X = [int]$p.X + [int]$p.VX
         $p.Y = [int]$p.Y + [int]$p.VY
         $p.Life = [int]$p.Life - 1
         if ([int]$p.VY -lt 2) { $p.VY = [int]$p.VY + 1 }
-        $ground = 999
-        if ($script:State -and $script:State.ContainsKey('GroundY')) { $ground = [int]$script:State.GroundY }
         if ([int]$p.Life -gt 0 -and [int]$p.Y -lt $ground) { [void]$alive.Add($p) }
     }
     $script:State.Particles = $alive
@@ -994,15 +1115,16 @@ function Step-Particles {
 
 function Draw-Ring([int]$CX, [int]$CY, [int]$R, [string]$Fg) {
     if ($R -le 0) { return }
-    $steps = [Math]::Max(12, $R * 6)
+    $steps = [Math]::Max(14, $R * 7)
+    $ground = [int]$script:State.GroundY
     for ($i = 0; $i -lt $steps; $i++) {
         $ang = (2.0 * [Math]::PI * $i) / $steps
-        $x = [int][Math]::Round($CX + [Math]::Cos($ang) * $R * 1.6)
-        $y = [int][Math]::Round($CY + [Math]::Sin($ang) * $R * 0.7)
-        if ($y -lt 6) { continue }
-        if ($script:State -and $script:State.ContainsKey('GroundY') -and $y -ge [int]$script:State.GroundY) { continue }
+        $x = [int][Math]::Round($CX + [Math]::Cos($ang) * $R * 1.7)
+        $y = [int][Math]::Round($CY + [Math]::Sin($ang) * $R * 0.65)
+        if ($y -lt 6 -or $y -ge $ground) { continue }
         $ch = '.'
         if ($i % 3 -eq 0) { $ch = '*' }
+        if ($i % 5 -eq 0) { $ch = '+' }
         Plot $x $y $ch $Fg
     }
 }
@@ -1014,12 +1136,11 @@ function Draw-Bubble([int]$AnchorX, [int]$AnchorY, [string]$Text, [string]$Fg) {
     if ($inner.Length -gt $maxInner) { $inner = $inner.Substring(0, $maxInner) }
     $boxW = $inner.Length + 4
     $x = $AnchorX - [int]($boxW / 2)
-    if ($x -lt 2) { $x = 2 }
-    if (($x + $boxW) -gt ($script:CW - 2)) { $x = $script:CW - $boxW - 2 }
+    if ($x -lt 1) { $x = 1 }
+    if (($x + $boxW) -gt ($script:CW - 1)) { $x = $script:CW - $boxW - 1 }
     if ($x -lt 1) { $x = 1 }
     $y = $AnchorY
-    if ($y -lt 1) { $y = 1 }
-    if (($y + 3) -ge $script:CH) { $y = $script:CH - 4 }
+    if ($y -lt 0) { $y = 0 }
     $rule = '+' + ('-' * ($boxW - 2)) + '+'
     Clear-Rect $x $y $boxW 4
     Draw-TextForce $x $y $rule 'UI'
@@ -1032,92 +1153,68 @@ function Draw-Bubble([int]$AnchorX, [int]$AnchorY, [string]$Text, [string]$Fg) {
 }
 
 function Draw-Overlay {
-    # One bubble at a time, parked in the top band so it never covers a fighter.
-    if ($script:State.Line) {
-        $who = [string]$script:State.Speaker
-        $text = [string]$script:State.Line
-        if ($who) { $text = $who + ': ' + $text }
-        $fg = 'White'
-        $anchorX = [int]$script:State.KJX + 7
-        if ($who -eq 'Hero') {
-            $fg = 'Foe'
-            $anchorX = [int]$script:State.FoeX + 6
-        } elseif ($who -eq 'KJ') {
-            $fg = 'Gold'
-        }
-        Draw-Bubble $anchorX 1 $text $fg
-        return
+    if (-not $script:State.Line) { return }
+    $who = [string]$script:State.Speaker
+    $text = [string]$script:State.Line
+    if ($who) { $text = $who + ': ' + $text }
+    $fg = 'White'
+    $anchorX = [int]$script:State.KJX + 8
+    if ($who -eq 'Hero') {
+        $fg = 'Suit'
+        $anchorX = [int]$script:State.HeroX + 8
+    } elseif ($who -eq 'KJ') {
+        $fg = 'Hair'
     }
-    if ($script:State.Caption) {
-        $cap = [string]$script:State.Caption
-        Draw-Bubble ([int]($script:CW / 2)) 1 $cap $script:State.CaptionFg
-    }
+    Draw-Bubble $anchorX 0 $text $fg
 }
 
 function Draw-AuraCloud([int]$CX, [int]$CY, [int]$Level, [string]$FgA, [string]$FgB) {
     if ($Level -le 0) { return }
     $marks = @(':', '.', '*', '+', '''')
-    $count = 6 + ($Level * 3)
-    # Stable offsets so the aura does not strobe from frame to frame.
+    $count = 5 + ($Level * 3)
+    $ground = [int]$script:State.GroundY
     for ($i = 0; $i -lt $count; $i++) {
         $ang = (($i * 47) + ($Level * 13)) % 628 / 100.0
-        $rad = 3 + (($i + $Level) % (2 + $Level))
-        $x = [int][Math]::Round($CX + [Math]::Cos($ang) * $rad * 1.5)
-        $y = [int][Math]::Round($CY + [Math]::Sin($ang) * $rad * 0.8)
-        if ($y -lt 6) { continue }
-        if ($script:State.ContainsKey('GroundY') -and $y -ge [int]$script:State.GroundY) { continue }
+        $rad = 4 + (($i + $Level) % (2 + $Level))
+        $x = [int][Math]::Round($CX + [Math]::Cos($ang) * $rad * 1.4)
+        $y = [int][Math]::Round($CY + [Math]::Sin($ang) * $rad * 0.75)
+        if ($y -lt 6 -or $y -ge $ground) { continue }
         $fg = $FgA
         if ($i % 2 -eq 0) { $fg = $FgB }
         Plot $x $y $marks[$i % $marks.Count] $fg
     }
 }
 
-function Draw-Aura {
-    Draw-AuraCloud ([int]$script:State.KJX + 6) ([int]$script:State.KJY + 4) ([int]$script:State.Aura) 'Aura' 'AuraHot'
-    Draw-AuraCloud ([int]$script:State.FoeX + 6) ([int]$script:State.FoeY + 4) ([int]$script:State.HeroAura) 'White' 'Title'
-}
-
 function Draw-Backdrop {
     $gy = [int]$script:State.GroundY
-    $skyTop = 5
-    $skyBot = $gy - 8
-    if ($skyBot -le $skyTop) { return }
-
-    # Sparse night sky
-    $starCount = [Math]::Max(8, [int]($script:CW / 8))
-    for ($i = 0; $i -lt $starCount; $i++) {
-        $sx = 3 + (($i * 17) % [Math]::Max(1, $script:CW - 6))
-        $sy = $skyTop + (($i * 5) % [Math]::Max(1, $skyBot - $skyTop))
-        if ($sy -ge 6 -and $sy -lt $skyBot -and $sy -lt ([int]$script:State.KJY - 1)) {
-            Plot $sx $sy '.' 'UI'
+    if (-not $script:State.SkyClear) {
+        $starCount = [Math]::Max(8, [int]($script:CW / 9))
+        for ($i = 0; $i -lt $starCount; $i++) {
+            $sx = 3 + (($i * 17) % [Math]::Max(1, $script:CW - 6))
+            $sy = 6 + (($i * 5) % [Math]::Max(1, $gy - 16))
+            if ($sy -ge 6 -and $sy -lt ($gy - 13)) { Plot $sx $sy '.' 'UI' }
+        }
+        $mx = $script:CW - 11
+        if (($gy - 13) -gt 9) {
+            Draw-TextForce $mx 6 '.--.' 'UI'
+            Draw-TextForce ($mx - 1) 7 '(    )' 'White'
+            Draw-TextForce $mx 8 '''--''' 'UI'
         }
     }
-
-    # Moon sits under the dialogue band.
-    $mx = $script:CW - 12
-    $my = 7
-    if ($my -ge 6 -and ($my + 2) -lt $skyBot -and ($my + 2) -lt [int]$script:State.KJY) {
-        Clear-Rect ($mx - 1) $my 6 3
-        Draw-TextForce $mx $my '.--.' 'UI'
-        Draw-TextForce ($mx - 1) ($my + 1) '(    )' 'White'
-        Draw-TextForce $mx ($my + 2) '''--''' 'UI'
-    }
-
     Draw-Skyline
 }
 
 function Draw-Skyline {
     $gy = [int]$script:State.GroundY
-    $skyTop = 5
-    $skylineY = $gy - 12
-    if ($skylineY -le ($skyTop + 2)) { return }
-    $sky = '      /\        /\      ____/\        /\    '
-    $base = '_____/  \______/  \______/  \______/  \___'
-    $x = 2
+    $skylineY = $gy - 14
+    if ($skylineY -le 8) { return }
+    $sky = '     /\       /\     ___/\      /\   '
+    $base = '____/  \_____/  \___/  \___/  \__'
+    $x = 1
     while ($x -lt ($script:CW - 2)) {
-        Draw-TextForce $x $skylineY $sky 'Shadow'
-        Draw-TextForce $x ($skylineY + 1) $base 'Shadow'
-        $x += 42
+        Draw-Text $x $skylineY $sky 'Shadow'
+        Draw-Text $x ($skylineY + 1) $base 'Shadow'
+        $x += 36
     }
 }
 
@@ -1127,77 +1224,85 @@ function Draw-Ground {
     for ($x = 0; $x -lt $script:CW; $x++) {
         PlotForce $x $gy $g.Ground 'Ground'
     }
+    foreach ($cx in $script:State.Cracks) {
+        $x = [int]$cx
+        PlotForce $x $gy '\' 'Dust'
+        if ($x + 1 -lt $script:CW) { PlotForce ($x + 1) $gy '/' 'Dust' }
+    }
+}
+
+function Draw-SpeedLines([int]$X, [int]$Y, [int]$Dir) {
+    for ($i = 1; $i -le 5; $i++) {
+        $sx = $X - ($Dir * $i * 2)
+        Plot $sx ($Y + 4) '-' 'White'
+        Plot ($sx - $Dir) ($Y + 6) '=' 'Dim'
+    }
+}
+
+function Draw-Fighter([int]$X, [int]$Y, [string[]]$Lines, [string]$Body, [string]$Accent, [string]$AccentChars) {
+    $w = $script:SpriteW
+    Clear-Rect $X $Y $w $Lines.Count
+    for ($r = 0; $r -lt $Lines.Count; $r++) {
+        $line = $Lines[$r]
+        for ($c = 0; $c -lt $line.Length; $c++) {
+            $ch = $line[$c]
+            if ($ch -eq [char]' ') { continue }
+            $fg = $Body
+            if ($AccentChars.IndexOf($ch) -ge 0) { $fg = $Accent }
+            Plot ($X + $c) ($Y + $r) $ch $fg
+        }
+    }
 }
 
 function Clamp-Fighters {
-    $maxX = $script:CW - 15
-    if ($maxX -lt 8) { $maxX = 8 }
-    # Allow off-stage during the walk-in, but keep airborne bodies readable.
-    if ($script:State.FoePose -eq 'Air' -or $script:State.FoePose -eq 'Launch' -or $script:State.FoePose -eq 'Down') {
-        if ([int]$script:State.FoeX -gt $maxX) { $script:State.FoeX = $maxX }
-        if ([int]$script:State.FoeX -lt 1) { $script:State.FoeX = 1 }
-        if ([int]$script:State.FoeY -lt 6) { $script:State.FoeY = 6 }
-    }
+    $maxK = $script:CW - $script:SpriteW - 1
+    if ([int]$script:State.KJX -gt $maxK) { $script:State.KJX = $maxK }
+    if ([int]$script:State.HeroX -gt $maxK) { $script:State.HeroX = $maxK }
     if ([int]$script:State.KJY -lt 6) { $script:State.KJY = 6 }
-    if ([int]$script:State.KJX -gt ($script:CW - 16)) { $script:State.KJX = $script:CW - 16 }
-
-    # Once both fighters are on stage, keep a readable gap so sprites do not erase each other.
+    if ([int]$script:State.HeroY -lt 6) { $script:State.HeroY = 6 }
     $kjx = [int]$script:State.KJX
-    $fx = [int]$script:State.FoeX
-    if ($kjx -ge 1 -and $fx -le ($script:CW - 14) -and $fx -gt $kjx) {
-        $minGap = 16
-        if ($fx -lt ($kjx + $minGap)) {
-            $script:State.FoeX = $kjx + $minGap
-            $fx = [int]$script:State.FoeX
-        }
-        $maxFoe = $script:CW - 15
-        if ($fx -gt $maxFoe) {
-            $script:State.FoeX = $maxFoe
-            if ([int]$script:State.KJX -gt ($maxFoe - $minGap)) {
-                $script:State.KJX = [Math]::Max(1, $maxFoe - $minGap)
-            }
-        }
+    $hx = [int]$script:State.HeroX
+    if ($kjx -ge 1 -and $hx -le ($script:CW - 17) -and $hx -gt $kjx) {
+        if ($hx -lt ($kjx + 17)) { $script:State.HeroX = $kjx + 17 }
     }
 }
 
 function Draw-Fight {
     Clear-Canvas
     Draw-Backdrop
-    Draw-Aura
+    Draw-AuraCloud ([int]$script:State.KJX + 8) ([int]$script:State.KJY + 6) ([int]$script:State.Aura) 'Aura' 'AuraHot'
+    Draw-AuraCloud ([int]$script:State.HeroX + 8) ([int]$script:State.HeroY + 6) ([int]$script:State.HeroAura) 'White' 'Suit'
 
     foreach ($r in $script:State.Rings) {
         $fg = 'AuraHot'
         if ([int]$r.Life -lt 3) { $fg = 'Aura' }
+        if ($r.ContainsKey('Fg')) { $fg = [string]$r.Fg }
         Draw-Ring ([int]$r.X) ([int]$r.Y) ([int]$r.R) $fg
     }
-
     foreach ($p in $script:State.Particles) {
-        if ([int]$p.Y -ge [int]$script:State.GroundY) { continue }
         Plot ([int]$p.X) ([int]$p.Y) $p.Ch $p.Fg
     }
-
     Draw-Skyline
 
-    if ($script:State.ShowWall) {
-        $wx = $script:CW - 3
-        $top = [int]$script:State.GroundY - 11
-        if ($top -lt 6) { $top = 6 }
-        for ($y = $top; $y -lt [int]$script:State.GroundY; $y++) {
-            Draw-TextForce $wx $y '|#' 'Shadow'
+    $kjBody = 'KJ'
+    if ([int]$script:State.Aura -gt 0) { $kjBody = 'AuraHot' }
+    if ($script:State.KJPose -eq 'Hurt' -or $script:State.KJPose -eq 'Air') { $kjBody = 'FoeHurt' }
+    Draw-Fighter ([int]$script:State.KJX) ([int]$script:State.KJY) (Get-KJSprite) $kjBody 'Hair' '^/'
+
+    $heroBody = 'Suit'
+    if ([int]$script:State.HeroAura -gt 0) { $heroBody = 'White' }
+    if ($script:State.HeroPose -eq 'Hurt' -or $script:State.HeroPose -eq 'Air') { $heroBody = 'FoeHurt' }
+    Draw-Fighter ([int]$script:State.HeroX) ([int]$script:State.HeroY) (Get-HeroSprite) $heroBody 'Cape' '~'
+
+    if ([int]$script:State.Smoke -gt 0) {
+        $gy = [int]$script:State.GroundY
+        for ($i = 0; $i -lt (8 + [int]$script:State.Smoke * 3); $i++) {
+            $sx = 4 + (($i * 11) % [Math]::Max(1, $script:CW - 8))
+            $sy = $gy - 2 - ($i % 4)
+            Plot $sx $sy '.' 'Dust'
+            Plot ($sx + 1) $sy ':' 'Dim'
         }
     }
-
-    $kjFg = 'KJ'
-    if ([int]$script:State.Aura -gt 0) { $kjFg = 'AuraHot' }
-    if ($script:State.KJPose -eq 'Hurt') { $kjFg = 'FoeHurt' }
-    Draw-Sprite ([int]$script:State.KJX) ([int]$script:State.KJY) (Get-KJSprite) $kjFg
-
-    $foeFg = 'Foe'
-    if ([int]$script:State.HeroAura -gt 0) { $foeFg = 'White' }
-    if ($script:State.FoePose -eq 'Hurt' -or $script:State.FoePose -eq 'Air' -or $script:State.FoePose -eq 'Down') {
-        $foeFg = 'FoeHurt'
-    }
-    Draw-Sprite ([int]$script:State.FoeX) ([int]$script:State.FoeY) (Get-FoeSprite) $foeFg
 
     Draw-Ground
     Draw-Overlay
@@ -1211,63 +1316,37 @@ function Present-Fight([int]$Ms) {
     Wait-Frame $Ms
 }
 
-function Set-Caption([string]$Text, [string]$Fg) {
-    $script:State.Caption = $Text
-    $script:State.CaptionFg = $Fg
-    $script:State.Line = ''
-    $script:State.Speaker = ''
-}
-
 function Clear-Speech {
-    $script:State.Caption = ''
     $script:State.Line = ''
     $script:State.Speaker = ''
-}
-
-function Clear-Effects {
-    $script:State.Particles = New-Object System.Collections.ArrayList
-    $script:State.Rings = New-Object System.Collections.ArrayList
-    $script:ShakeX = 0
-    $script:ShakeY = 0
-    $script:FlashTint = $null
 }
 
 function Show-Callout([string]$Speaker, [string]$Line, [int]$HoldMs) {
     $script:State.Speaker = $Speaker
     $script:State.Line = $Line
-    $script:State.Caption = ''
     $left = $HoldMs
     while ($left -gt 0) {
-        $slice = 160
+        $slice = 80
         if ($left -lt $slice) { $slice = $left }
         Present-Fight $slice
         $left -= $slice
     }
 }
 
-function Stand-Fighters {
-    $ground = [int]$script:State.GroundY
-    $script:State.KJY = $ground - 9
-    $script:State.FoeY = $ground - 9
-    if ([int]$script:State.KJY -lt 6) { $script:State.KJY = 6 }
-    if ([int]$script:State.FoeY -lt 6) { $script:State.FoeY = 6 }
-}
-
-function Show-Line([string]$Speaker, [string]$Line, [int]$HoldMs) {
+function Show-Talk([string]$Speaker, [string]$Line, [int]$HoldMs) {
     $script:State.Speaker = $Speaker
     $script:State.Line = $Line
-    $script:State.Caption = ''
     $left = $HoldMs
     $bob = 0
     while ($left -gt 0) {
         if (($bob % 2) -eq 0) {
-            $script:State.KJPose = 'Idle'
-            $script:State.FoePose = 'Idle'
+            if ($script:State.KJPose -eq 'Idle' -or $script:State.KJPose -eq 'IdleB') { $script:State.KJPose = 'Idle' }
+            if ($script:State.HeroPose -eq 'Idle' -or $script:State.HeroPose -eq 'IdleB') { $script:State.HeroPose = 'Idle' }
         } else {
-            $script:State.KJPose = 'IdleBob'
-            $script:State.FoePose = 'IdleBob'
+            if ($script:State.KJPose -eq 'Idle' -or $script:State.KJPose -eq 'IdleB') { $script:State.KJPose = 'IdleB' }
+            if ($script:State.HeroPose -eq 'Idle' -or $script:State.HeroPose -eq 'IdleB') { $script:State.HeroPose = 'IdleB' }
         }
-        $slice = 180
+        $slice = 120
         if ($left -lt $slice) { $slice = $left }
         Present-Fight $slice
         $left -= $slice
@@ -1278,7 +1357,7 @@ function Show-Line([string]$Speaker, [string]$Line, [int]$HoldMs) {
 function Invoke-Shake([int]$Intensity, [int]$Frames, [int]$Ms) {
     for ($i = 0; $i -lt $Frames; $i++) {
         $script:ShakeX = Get-Random -Minimum (-$Intensity) -Maximum ($Intensity + 1)
-        $script:ShakeY = Get-Random -Minimum (-[Math]::Max(1, [int]($Intensity / 2))) -Maximum ([Math]::Max(1, [int]($Intensity / 2)) + 1)
+        $script:ShakeY = Get-Random -Minimum -1 -Maximum 2
         Present-Fight $Ms
     }
     $script:ShakeX = 0
@@ -1292,6 +1371,17 @@ function Invoke-Flash([string]$Tint, [int]$Ms) {
     $script:FlashTint = $null
 }
 
+function Invoke-Impact([int]$X, [int]$Y) {
+    Invoke-Flash 'Flash' 36
+    Add-Burst $X $Y 10 'Spark'
+    Add-RingAt $X $Y 'White'
+    Invoke-Shake 2 3 32
+}
+
+function Add-RingAt([int]$X, [int]$Y, [string]$Fg) {
+    [void]$script:State.Rings.Add(@{ X = $X; Y = $Y; R = 1; VR = 1; Life = 7; Fg = $Fg })
+}
+
 function Invoke-Whiteout([int]$Ms) {
     $ch = [char]'#'
     if ($script:UseUnicode) { $ch = [char]0x2588 }
@@ -1300,405 +1390,423 @@ function Invoke-Whiteout([int]$Ms) {
     Wait-Frame $Ms
 }
 
+function Stand-Fighters {
+    $top = [int]$script:State.GroundY - $script:SpriteH
+    if ($top -lt 6) { $top = 6 }
+    $script:State.KJY = $top
+    $script:State.HeroY = $top
+}
+
+function Hold-Pose([int]$Ms) {
+    Present-Fight $Ms
+}
+
 # ---------------------------------------------------------------------------
 # Scenes
 # ---------------------------------------------------------------------------
 
 function Play-Title {
-    $frames = 18
+    $frames = 14
     for ($f = 0; $f -lt $frames; $f++) {
         Clear-Canvas
         $art = $script:TitleArt
         $artW = 0
         foreach ($ln in $art) { if ($ln.Length -gt $artW) { $artW = $ln.Length } }
-        if ($script:Compact -or $script:CW -lt 80) {
-            $art = $script:TitleSmall
-            $artW = 0
-            foreach ($ln in $art) { if ($ln.Length -gt $artW) { $artW = $ln.Length } }
-        }
         $ox = [int](($script:CW - $artW) / 2)
         if ($ox -lt 0) { $ox = 0 }
-        $oy = [int](($script:CH - $art.Count - 6) / 2)
+        $oy = [int](($script:CH - 6) / 2)
         if ($oy -lt 1) { $oy = 1 }
-
-        $reveal = [int](($f + 1) / $frames * $artW) + 2
+        $reveal = [int](($f + 1) / $frames * $artW) + 1
         for ($r = 0; $r -lt $art.Count; $r++) {
             $line = $art[$r]
             $shown = $line
             if ($shown.Length -gt $reveal) { $shown = $shown.Substring(0, $reveal) }
             $fg = 'Title'
-            if ($r -ge 5) { $fg = 'Gold' }
+            if ($r -eq 1) { $fg = 'Gold' }
             Draw-Text $ox ($oy + $r) $shown $fg
         }
-
-        if ($f -gt 10) {
-            $sub = 'KJ vs The Strongest Hero'
-            Draw-Text ([int](($script:CW - $sub.Length) / 2)) ($oy + $art.Count + 2) $sub 'UI'
-            $sub2 = 'fan-made homage  -  original ASCII'
-            Draw-Text ([int](($script:CW - $sub2.Length) / 2)) ($oy + $art.Count + 3) $sub2 'Dim'
+        if ($f -gt 8) {
+            $sub = 'a short fight  -  original ASCII'
+            Draw-Text ([int](($script:CW - $sub.Length) / 2)) ($oy + 4) $sub 'Dim'
         }
         Show-Canvas
-        Wait-Frame 45
+        Wait-Frame 40
     }
-    Wait-Frame 900
+    Wait-Frame 400
 }
 
 function Play-Faceoff {
     $script:State = New-FightState
-    $startKJ = -12
-    $startFoe = $script:CW + 2
     $endKJ = [int]$script:State.KJX
-    $endFoe = [int]$script:State.FoeX
-    $script:State.KJX = $startKJ
-    $script:State.FoeX = $startFoe
-
-    $steps = 14
+    $endHero = [int]$script:State.HeroX
+    $script:State.KJX = -14
+    $script:State.HeroX = $script:CW + 2
+    $steps = 12
     for ($i = 1; $i -le $steps; $i++) {
         $t = $i / $steps
-        $script:State.KJX = [int]($startKJ + ($endKJ - $startKJ) * $t)
-        $script:State.FoeX = [int]($startFoe + ($endFoe - $startFoe) * $t)
+        $script:State.KJX = [int](-14 + ($endKJ + 14) * $t)
+        $script:State.HeroX = [int](($script:CW + 2) + ($endHero - ($script:CW + 2)) * $t)
         if ($i % 2 -eq 0) {
-            $script:State.KJPose = 'IdleBob'
-            $script:State.FoePose = 'IdleBob'
+            $script:State.KJPose = 'IdleB'
+            $script:State.HeroPose = 'IdleB'
         } else {
             $script:State.KJPose = 'Idle'
-            $script:State.FoePose = 'Idle'
+            $script:State.HeroPose = 'Idle'
         }
         Present-Fight 40
     }
-
     $script:State.KJX = $endKJ
-    $script:State.FoeX = $endFoe
+    $script:State.HeroX = $endHero
     $script:State.KJPose = 'Idle'
-    $script:State.FoePose = 'Idle'
-    Present-Fight 200
+    $script:State.HeroPose = 'Idle'
+    Present-Fight 160
 }
 
 function Play-Talk {
-    if ($null -eq $script:State) {
-        $script:State = New-FightState
-    }
-    Show-Line 'Hero' "I'm The Strongest Hero." 1600
-    Show-Line 'KJ' "I'm KJ." 1200
-    Show-Line 'Hero' "Then show me what you've got." 1600
-    Show-Line 'KJ' "Watch closely." 1300
-    $script:State.Line = ''
-    $script:State.Speaker = ''
-    $script:State.FoePose = 'Guard'
-    Present-Fight 300
+    if ($null -eq $script:State) { $script:State = New-FightState }
+    Show-Talk 'Hero' "I'm The Strongest Hero." 1200
+    Show-Talk 'KJ' "I'm KJ." 1000
+    Show-Talk 'Hero' 'Show me something real.' 1200
+    Show-Talk 'KJ' 'Watch closely.' 1000
+    Clear-Speech
+    Present-Fight 200
 }
 
 function Close-Gap {
     Clear-Speech
-    $script:State.FoePose = 'Idle'
-    $script:State.KJPose = 'Idle'
-    $target = [int]$script:State.KJX + 17
-    $from = [int]$script:State.FoeX
+    $target = [int]$script:State.KJX + 18
+    $from = [int]$script:State.HeroX
     if ($from -le $target) { return }
-    $steps = 8
-    for ($i = 1; $i -le $steps; $i++) {
-        $script:State.FoeX = [int]($from + ($target - $from) * ($i / $steps))
-        if ($i % 2 -eq 0) { $script:State.FoePose = 'IdleBob' } else { $script:State.FoePose = 'Idle' }
+    for ($i = 1; $i -le 8; $i++) {
+        $script:State.HeroX = [int]($from + ($target - $from) * ($i / 8))
+        if ($i % 2 -eq 0) { $script:State.HeroPose = 'IdleB' } else { $script:State.HeroPose = 'Idle' }
         Present-Fight 36
     }
-    $script:State.FoeX = $target
-    $script:State.FoePose = 'Guard'
+    $script:State.HeroX = $target
+    $script:State.HeroPose = 'Idle'
     Present-Fight 80
 }
 
-function Play-BaseExchange {
+function Play-Consecutive {
     if ($null -eq $script:State) { $script:State = New-FightState }
     Close-Gap
-
+    $script:State.HeroPose = 'Wind'
     $script:State.KJPose = 'Idle'
-    $script:State.FoePose = 'Punch'
-    Show-Callout 'Hero' 'Consecutive Punches!' 1100
-    $script:State.FoePose = 'Punch'
-    $hits = @('Punch', 'Shove', 'Punch', 'Upper', 'Punch', 'Shove')
-    for ($h = 0; $h -lt $hits.Count; $h++) {
-        $script:State.FoePose = $hits[$h]
+    Show-Callout 'Hero' 'Consecutive Punches!' 1000
+
+    $script:State.HeroPose = 'Wind'
+    Hold-Pose 180
+    $hitX = [int]$script:State.KJX + 14
+    $hitY = [int]$script:State.KJY + 5
+    for ($h = 0; $h -lt 8; $h++) {
+        if ($h % 2 -eq 0) { $script:State.HeroPose = 'PunchA' } else { $script:State.HeroPose = 'PunchB' }
         $script:State.KJPose = 'Hurt'
-        Add-Burst ([int]$script:State.KJX + 12) ([int]$script:State.KJY + 4) 7 'Spark'
-        if ($h % 2 -eq 0) { Invoke-Flash 'Flash' 20 }
-        Present-Fight 70
+        Draw-Fight
+        Draw-SpeedLines ([int]$script:State.HeroX) ([int]$script:State.HeroY) -1
+        Show-Canvas
+        Wait-Frame 36
+        Invoke-Flash 'Flash' 28
+        Add-Burst $hitX $hitY 5 'Spark'
+        Hold-Pose 70
     }
-    Present-Fight 280
-
-    $script:State.KJPose = 'Punch1'
-    $script:State.FoePose = 'Guard'
-    Show-Callout 'KJ' 'Ravage!' 1000
-    Present-Fight 220
-    $script:State.FoePose = 'Shove'
-    Show-Callout 'Hero' 'Shove!' 1000
-    $script:State.FoePose = 'Shove'
+    Invoke-Shake 2 3 30
+    $script:State.HeroPose = 'Idle'
     $script:State.KJPose = 'Hurt'
-    $script:State.KJX = [Math]::Max(2, [int]$script:State.KJX - 4)
-    $script:State.FoeX = [Math]::Max([int]$script:State.KJX + 15, [int]$script:State.FoeX - 2)
-    Add-Burst ([int]$script:State.KJX + 12) ([int]$script:State.KJY + 4) 12 'Impact'
-    Invoke-Shake 2 3 28
-    Present-Fight 360
-
-    $script:State.KJPose = 'Sweep'
-    $script:State.FoePose = 'Idle'
-    Show-Callout 'KJ' 'Swift Sweep!' 1000
-    Present-Fight 200
-    $script:State.FoePose = 'Upper'
-    Show-Callout 'Hero' 'Uppercut!' 1000
-    $script:State.FoePose = 'Upper'
-    $script:State.KJPose = 'Hurt'
-    $script:State.KJY = [Math]::Max(6, [int]$script:State.KJY - 3)
-    Add-Burst ([int]$script:State.KJX + 6) ([int]$script:State.KJY + 2) 12 'Impact'
-    Invoke-Shake 2 3 28
-    Present-Fight 280
-    Stand-Fighters
-    $script:State.KJPose = 'Hurt'
-
-    $script:State.FoePose = 'Punch'
-    $script:State.KJPose = 'Hurt'
-    Show-Callout 'Hero' 'Normal Punch!' 1100
-    $script:State.FoePose = 'Punch'
-    Present-Fight 180
-    $script:State.KJPose = 'Hurt'
-    $fly = [Math]::Max(2, [int]$script:State.KJX - 8)
-    $from = [int]$script:State.KJX
-    for ($i = 1; $i -le 6; $i++) {
-        $script:State.KJX = [int]($from + ($fly - $from) * ($i / 6))
-        $script:State.KJY = [Math]::Max(6, ([int]$script:State.GroundY - 9) - (2 - [Math]::Abs(3 - $i)))
-        Present-Fight 40
-    }
-    Stand-Fighters
-    $script:State.KJX = 4
-    $script:State.KJPose = 'Hurt'
-    $script:State.FoePose = 'Idle'
-    Add-Burst 8 ([int]$script:State.GroundY - 1) 10 'Dust'
-    Invoke-Shake 2 3 28
-    Clear-Speech
-    Present-Fight 420
-    Clear-Effects
-}
-
-function Play-HeroAwakening {
-    if ($null -eq $script:State) { $script:State = New-FightState }
-    Stand-Fighters
-    $script:State.KJPose = 'Hurt'
-    $script:State.FoePose = 'Serious'
-    Show-Callout 'Hero' 'Serious Mode!' 1200
-    for ($a = 1; $a -le 7; $a++) {
-        $script:State.HeroAura = $a
-        Add-Burst ([int]$script:State.FoeX + 6) ([int]$script:State.FoeY + 4) 3 'White'
-        Present-Fight 55
-    }
-    Invoke-Whiteout 50
-    Invoke-Shake 2 4 28
-
-    Show-Callout 'Hero' 'Omni Directional Punch!' 1300
-    $script:State.FoePose = 'Serious'
-    for ($i = 0; $i -lt 6; $i++) {
-        Add-Burst ([int]$script:State.FoeX + 4) ([int]$script:State.GroundY - 2) 4 'Dust'
-        Present-Fight 70
-    }
-    Present-Fight 240
-
-    Show-Callout 'Hero' 'Death Counter.' 1300
-    $script:State.FoePose = 'Counter'
+    Hold-Pose 280
     $script:State.KJPose = 'Idle'
-    Present-Fight 500
-}
-
-function Show-DeathLetters([int]$Count) {
-    $word = 'DEATH'
-    $shown = $word.Substring(0, [Math]::Min($Count, $word.Length))
-    $label = ($shown.ToCharArray() -join ' ')
-    $ox = [int](($script:CW - 9) / 2)
-    Clear-Rect ($ox - 1) 6 11 1
-    Draw-TextForce $ox 6 $label 'KO'
-}
-
-function Play-DropkickBypass {
-    if ($null -eq $script:State) {
-        $script:State = New-FightState
-        $script:State.FoeX = [int]$script:State.KJX + 16
-        $script:State.HeroAura = 6
-        $script:State.FoePose = 'Counter'
-    }
-
-    Show-Callout 'KJ' '20 Series!' 1200
-    $script:State.KJPose = 'Stance'
-    for ($a = 1; $a -le 8; $a++) {
-        $script:State.Aura = $a
-        Add-Burst ([int]$script:State.KJX + 6) ([int]$script:State.KJY + 4) 4 'AuraHot'
-        Present-Fight 50
-    }
-    Invoke-Whiteout 55
-    Invoke-Shake 2 4 28
-
-    Show-Callout 'KJ' '20-20-20 Dropkick!' 1200
-    $script:State.KJPose = 'Dash'
-    $from = [int]$script:State.KJX
-    $to = [int]$script:State.FoeX - 16
-    if ($to -lt ($from + 3)) { $to = $from + 6 }
-    for ($i = 1; $i -le 6; $i++) {
-        $script:State.KJX = [int]($from + ($to - $from) * ($i / 6))
-        Draw-Fight
-        Show-DeathLetters ([Math]::Min(5, $i))
-        Show-Canvas
-        Wait-Frame 90
-        Step-Particles
-    }
-    $script:State.KJX = $to
-    $script:State.KJPose = 'Punch1'
-    $script:State.FoePose = 'Hurt'
-    Draw-Fight
-    Show-DeathLetters 5
-    Show-Canvas
-    Wait-Frame 700
-
-    $script:State.KJPose = 'Kick'
-    Add-Burst ([int]$script:State.FoeX + 3) ([int]$script:State.FoeY + 3) 16 'Impact'
-    Invoke-Flash 'Flash' 28
-    Invoke-Shake 3 4 26
-    Draw-Fight
-    Draw-TextForce ([int](($script:CW - 9) / 2)) 6 'D E   ' 'Dust'
-    Show-Canvas
-    Wait-Frame 160
-    Clear-Speech
-    $script:State.FoePose = 'Hurt'
-    $script:State.HeroAura = 2
-    Present-Fight 200
-
-    Show-Callout 'Hero' 'Death Counter...?!' 1500
-    Show-Callout 'KJ' "Doesn't work on this one." 1600
     Clear-Speech
     Present-Fight 200
 }
 
-function Play-FiveSeasons {
-    Show-Callout 'KJ' 'Five Seasons!' 1200
+function Play-Ravage {
+    $script:State.KJPose = 'Crouch'
+    $script:State.HeroPose = 'Idle'
+    Show-Callout 'KJ' 'Ravage!' 1000
+
+    $script:State.KJPose = 'Crouch'
+    Hold-Pose 160
+    $script:State.KJPose = 'Gut'
+    Draw-Fight
+    Draw-SpeedLines ([int]$script:State.KJX + 12) ([int]$script:State.KJY) 1
+    Show-Canvas
+    Wait-Frame 40
+    $script:State.HeroPose = 'Hurt'
+    Invoke-Impact ([int]$script:State.HeroX + 2) ([int]$script:State.HeroY + 6)
+    Hold-Pose 90
+
+    $script:State.HeroPose = 'Air'
+    $script:State.HeroY = [int]$script:State.HeroY - 3
+    $script:State.KJPose = 'Idle'
+    $script:State.KJX = [Math]::Max(2, [int]$script:State.KJX - 3)
+    Hold-Pose 160
+
+    $script:State.KJX = [int]$script:State.KJX + 3
+    $script:State.KJPose = 'PunchA'
+    Invoke-Impact ([int]$script:State.HeroX + 2) ([int]$script:State.HeroY + 4)
+    Hold-Pose 70
+    $script:State.KJPose = 'PunchB'
+    Add-Burst ([int]$script:State.HeroX + 2) ([int]$script:State.HeroY + 4) 6 'Spark'
+    Hold-Pose 70
+    for ($i = 0; $i -lt 4; $i++) {
+        if ($i % 2 -eq 0) { $script:State.KJPose = 'PunchA' } else { $script:State.KJPose = 'PunchB' }
+        Invoke-Flash 'Flash' 24
+        Hold-Pose 50
+    }
     $script:State.KJPose = 'Upper'
-    $script:State.KJY = [Math]::Max(6, [int]$script:State.KJY - 2)
-    Present-Fight 180
-    $script:State.FoePose = 'Hurt'
-    for ($fist = 0; $fist -lt 5; $fist++) {
-        $fx = [int]$script:State.FoeX + 1 + ($fist % 3)
-        Draw-Fight
-        Draw-TextForce $fx 7 '####' 'Gold'
-        Draw-TextForce ($fx + 1) 8 '|##|' 'Gold'
-        Show-Canvas
-        Wait-Frame 90
-        Add-Burst ([int]$script:State.FoeX + 4) ([int]$script:State.FoeY + 2) 8 'Spark'
-        Invoke-Flash 'Flash' 18
-        Present-Fight 70
-    }
-    Stand-Fighters
-    $script:State.KJPose = 'Stance'
-    $script:State.FoePose = 'Hurt'
-    Present-Fight 280
-}
+    $script:State.HeroY = [Math]::Max(6, [int]$script:State.HeroY - 2)
+    Invoke-Impact ([int]$script:State.HeroX + 3) ([int]$script:State.HeroY + 3)
+    Hold-Pose 120
 
-function Play-Finisher {
-    Show-Callout 'KJ' 'Collateral Ruin!' 1200
-    $script:State.KJPose = 'Stance'
-    $script:State.FoePose = 'Hurt'
-    Present-Fight 200
-    $script:State.KJPose = 'Thrust'
-    $cx = [int]$script:State.KJX + 8
-    $cy = [int]$script:State.KJY + 4
-    for ($r = 1; $r -le 10; $r++) {
-        [void]$script:State.Rings.Add(@{ X = $cx; Y = $cy; R = $r; VR = 1; Life = 8 })
-        Add-Burst $cx $cy 5 'AuraHot'
-        Present-Fight 40
-    }
-    Invoke-Whiteout 70
-    Invoke-Shake 3 7 26
-    $script:State.FoePose = 'Air'
-    $script:State.FoeX = [Math]::Min($script:CW - 16, [int]$script:State.FoeX + 3)
-    $script:State.FoeY = [Math]::Max(6, [int]$script:State.FoeY - 2)
-    Add-Burst ([int]$script:State.FoeX + 4) ([int]$script:State.FoeY + 2) 16 'Impact'
-    Present-Fight 120
+    $script:State.KJPose = 'Spin'
+    Hold-Pose 140
+    $script:State.KJPose = 'Kick'
+    Draw-Fight
+    Draw-SpeedLines ([int]$script:State.KJX + 12) ([int]$script:State.KJY) 1
+    Show-Canvas
+    Wait-Frame 40
+    $script:State.HeroX = [Math]::Min($script:CW - 18, [int]$script:State.HeroX + 3)
+    Invoke-Impact ([int]$script:State.HeroX + 2) ([int]$script:State.HeroY + 4)
+    Invoke-Shake 3 4 28
+    Hold-Pose 80
 
-    Clear-Speech
-    while ([int]$script:State.FoeY -lt ([int]$script:State.GroundY - 9)) {
-        $script:State.FoeY = [int]$script:State.FoeY + 1
-        $script:State.FoePose = 'Air'
+    while ([int]$script:State.HeroY -lt ([int]$script:State.GroundY - $script:SpriteH)) {
+        $script:State.HeroY = [int]$script:State.HeroY + 1
+        $script:State.HeroPose = 'Air'
         Present-Fight 36
     }
     Stand-Fighters
-    $script:State.FoePose = 'Down'
-    $script:State.Aura = 2
-    Add-Burst ([int]$script:State.FoeX + 5) ([int]$script:State.GroundY - 1) 12 'Dust'
-    Invoke-Shake 2 4 30
-    Clear-Effects
-    $script:State.Aura = 0
-    $script:State.HeroAura = 0
+    $script:State.HeroPose = 'Hurt'
+    Add-Dust ([int]$script:State.HeroX + 6) ([int]$script:State.GroundY - 1) 8
+    Add-Crack ([int]$script:State.HeroX + 4)
+    Invoke-Shake 2 3 30
+    Hold-Pose 260
+    $script:State.KJPose = 'Idle'
+    $script:State.HeroPose = 'Idle'
+    Clear-Speech
+    Present-Fight 180
 }
 
-function Draw-KOBanner([string]$Fg) {
-    $art = $script:KOBig
-    if ($script:Compact) { $art = $script:KOArt }
-    $aw = 0
-    foreach ($ln in $art) { if ($ln.Length -gt $aw) { $aw = $ln.Length } }
-    $gapTop = 6
-    $gapBot = [int]$script:State.KJY - 1
-    $avail = $gapBot - $gapTop + 1
-    if ($avail -lt ($art.Count + 1)) {
-        Clear-Rect 0 $gapTop $script:CW ([Math]::Max(1, $avail))
-        $label = 'KO'
-        Draw-TextForce ([int](($script:CW - $label.Length) / 2)) $gapTop $label $Fg
-        $win = 'KJ WINS'
-        if (($gapTop + 1) -le $gapBot) {
-            Draw-TextForce ([int](($script:CW - $win.Length) / 2)) ($gapTop + 1) $win 'Gold'
-        }
-        return
+function Show-DeathWord([int]$Count) {
+    $word = 'DEATH'
+    $shown = ''
+    for ($i = 0; $i -lt $Count -and $i -lt 5; $i++) {
+        if ($i -gt 0) { $shown += ' ' }
+        $shown += $word[$i]
     }
-    $ox = [int](($script:CW - $aw) / 2)
-    $oy = $gapTop
-    $winY = $oy + $art.Count
-    if ($winY -gt $gapBot) { $winY = $gapBot }
-    Clear-Rect 0 $oy $script:CW (($winY - $oy) + 1)
-    for ($r = 0; $r -lt $art.Count; $r++) {
-        $line = $art[$r]
-        $pad = [int](($aw - $line.Length) / 2)
-        Draw-TextForce ($ox + $pad) ($oy + $r) $line $Fg
-    }
-    $win = 'KJ WINS'
-    Draw-TextForce ([int](($script:CW - $win.Length) / 2)) $winY $win 'Gold'
+    $ox = [int](($script:CW - 9) / 2)
+    Clear-Rect ($ox - 1) 6 12 1
+    Draw-TextForce $ox 6 $shown 'KO'
 }
 
-function Play-KO {
-    if ($null -eq $script:State) { $script:State = New-FightState }
+function Play-DeathCounter {
+    $script:State.HeroPose = 'Clasp'
+    $script:State.KJPose = 'Idle'
+    Show-Callout 'Hero' 'Serious Mode!' 1000
+    for ($a = 1; $a -le 6; $a++) {
+        $script:State.HeroAura = $a
+        Add-RingAt ([int]$script:State.HeroX + 8) ([int]$script:State.HeroY + 6) 'White'
+        Present-Fight 50
+    }
+    Invoke-Whiteout 40
+
+    $script:State.HeroPose = 'Counter'
+    Show-Callout 'Hero' 'Death Counter.' 1000
+    Hold-Pose 200
+
+    $script:State.KJPose = 'Dash'
+    $from = [int]$script:State.KJX
+    $to = [int]$script:State.HeroX - 17
+    for ($i = 1; $i -le 5; $i++) {
+        $script:State.KJX = [int]($from + ($to - $from) * ($i / 5))
+        Present-Fight 36
+    }
+    $script:State.KJX = $to
+
+    # Teleport behind the attacker, with a full sprite of space between them.
+    if ([int]$script:State.KJX -lt 20) { $script:State.KJX = 20 }
+    $script:State.HeroX = [int]$script:State.KJX - 18
+    if ([int]$script:State.HeroX -lt 1) {
+        $script:State.HeroX = 1
+        $script:State.KJX = 19
+    }
+    $script:State.HeroPose = 'Counter'
+    $script:State.KJPose = 'Hurt'
+    Invoke-Flash 'Flash' 40
+    Hold-Pose 160
+
+    Clear-Speech
+    for ($n = 1; $n -le 5; $n++) {
+        Clamp-Fighters
+        Draw-Fight
+        Show-DeathWord $n
+        Show-Canvas
+        Wait-Frame 120
+    }
+    Clamp-Fighters
+    Draw-Fight
+    $mark = 'X'
+    if ($script:UseUnicode) { $mark = [string][char]0x6B7B }
+    Draw-TextForce ([int](($script:CW - 2) / 2)) 6 $mark 'KO'
+    Show-Canvas
+    Wait-Frame 240
+
+    # Spare: the fist stops short.
+    for ($size = 1; $size -le 4; $size++) {
+        Draw-Fight
+        $fx = [int](($script:CW - ($size * 2)) / 2)
+        Draw-TextForce $fx 8 ('#' * ($size * 2)) 'Impact'
+        Show-Canvas
+        Wait-Frame 70
+    }
+    Invoke-Impact ([int]$script:State.KJX + 8) ([int]$script:State.KJY + 5)
+    Add-RingAt ([int]($script:CW / 2)) ([int]$script:State.GroundY - 6) 'Impact'
+    Hold-Pose 200
+    Show-Callout 'Hero' 'Not yet.' 1100
+
+    $script:State.HeroX = $script:CW - 22
+    if ([int]$script:State.HeroX -lt ([int]$script:State.KJX + 18)) {
+        $script:State.HeroX = [int]$script:State.KJX + 18
+    }
+    $script:State.KJX = 4
     Stand-Fighters
-    $script:State.KJPose = 'Win'
-    $script:State.FoePose = 'Down'
+    $script:State.KJPose = 'Idle'
+    $script:State.HeroPose = 'Idle'
+    $script:State.HeroAura = 2
+    Clear-Speech
+    Present-Fight 200
+}
+
+function Play-AwakenKJ {
+    $script:State.KJPose = 'Awaken'
+    Show-Callout 'KJ' '20 Series!' 1000
+    for ($a = 1; $a -le 7; $a++) {
+        $script:State.Aura = $a
+        Add-Burst ([int]$script:State.KJX + 8) ([int]$script:State.KJY + 5) 3 'AuraHot'
+        Present-Fight 46
+    }
+    $script:State.KJPose = 'DropPunch'
+    Add-RingAt ([int]$script:State.KJX + 10) ([int]$script:State.KJY + 6) 'AuraHot'
+    Invoke-Shake 2 3 28
+    Hold-Pose 220
+    $script:State.KJPose = 'Awaken'
+    Clear-Speech
+    Present-Fight 160
+}
+
+function Play-Clash {
+    $script:State.HeroPose = 'PunchWind'
+    $script:State.KJPose = 'DropWind'
+    Show-Callout 'Hero' 'Serious Punch!' 1050
+    Show-Callout 'KJ' '20-20-20 Dropkick!' 1050
+    Clear-Speech
+
+    # Stage 1: both wind up. Startup wind pushes dust out.
+    Add-Dust ([int]$script:State.HeroX) ([int]$script:State.GroundY - 1) 6
+    Add-Dust ([int]$script:State.KJX + 10) ([int]$script:State.GroundY - 1) 6
+    Hold-Pose 220
+
+    # Stage 2: KJ rushes and lands the black-flash punch, then the clash takes the kick.
+    $script:State.KJPose = 'Dash'
+    $from = [int]$script:State.KJX
+    $mid = [int](($script:CW - 16) / 2)
+    for ($i = 1; $i -le 6; $i++) {
+        $script:State.KJX = [int]($from + (($mid - 8) - $from) * ($i / 6))
+        Draw-Fight
+        Draw-SpeedLines ([int]$script:State.KJX + 12) ([int]$script:State.KJY) 1
+        Show-Canvas
+        Wait-Frame 32
+    }
+    $script:State.KJPose = 'DropPunch'
+    Invoke-Flash 'Flash' 30
+    Add-Burst ($mid) ([int]$script:State.KJY + 5) 8 'Spark'
+    Hold-Pose 80
+
+    # Stage 3: flying kick meets the serious punch.
+    $script:State.KJPose = 'DropKick'
+    $script:State.HeroPose = 'PunchOut'
+    $script:State.HeroX = $mid + 2
+    $script:State.KJX = $mid - 14
+    Draw-Fight
+    Draw-SpeedLines $mid ([int]$script:State.KJY) 1
+    Show-Canvas
+    Wait-Frame 90
+
+    $cx = [int]($script:CW / 2)
+    $cy = [int]$script:State.GroundY - 7
+    for ($p = 0; $p -lt 8; $p++) {
+        Add-RingAt $cx $cy 'White'
+        Add-RingAt $cx $cy 'AuraHot'
+        Add-Debris $cx ([int]$script:State.GroundY - 1) 3
+        Invoke-Shake 2 1 40
+        Hold-Pose 70
+    }
+    Invoke-Whiteout 80
+    Invoke-Shake 3 6 28
+    $script:State.SkyClear = $true
+    Add-Crack ($cx - 4)
+    Add-Crack ($cx + 2)
+    Add-Debris $cx ([int]$script:State.GroundY - 1) 10
+    Invoke-Whiteout 50
+
+    $script:State.Smoke = 4
+    $script:State.KJX = 4
+    $script:State.HeroX = $script:CW - 22
+    Stand-Fighters
+    $script:State.KJPose = 'Tired'
+    $script:State.HeroPose = 'Tired'
+    for ($s = 4; $s -ge 1; $s--) {
+        $script:State.Smoke = $s
+        Present-Fight 100
+    }
+    $script:State.Smoke = 0
     $script:State.Aura = 0
     $script:State.HeroAura = 0
     Clear-Speech
+    Present-Fight 200
+}
 
-    for ($i = 0; $i -lt 6; $i++) {
-        Draw-Fight
-        $fg = 'KO'
-        if ($i % 2 -eq 0) { $fg = 'White' }
-        Draw-KOBanner $fg
-        Show-Canvas
-        Wait-Frame 100
-    }
+function Play-Draw {
+    $script:State.KJPose = 'Tired'
+    $script:State.HeroPose = 'Tired'
+    Show-Talk 'Hero' 'Not bad.' 1100
+    Show-Talk 'KJ' 'Next time.' 1200
+    Show-Talk 'Hero' 'Next time.' 1200
+    Clear-Speech
 
+    $card = @(
+        ' ____  ____      _    _    _ ',
+        '|  _ \|  _ \    / \  | |  | |',
+        '| | | | |_) |  / _ \ | |/\| |',
+        '| |_| |  _ <  / ___ \|  /\  |',
+        '|____/|_| \_\/_/   \_\/  \/ '
+    )
     for ($i = 0; $i -lt 10; $i++) {
         Draw-Fight
-        Draw-KOBanner 'KO'
+        $aw = $card[0].Length
+        $ox = [int](($script:CW - $aw) / 2)
+        $oy = 6
+        $fighterTop = [int]$script:State.KJY
+        if (($oy + 6) -ge $fighterTop) {
+            Clear-Rect 0 5 $script:CW 3
+            $fg = 'Gold'
+            if ($i % 2 -eq 0) { $fg = 'White' }
+            Draw-TextForce ([int](($script:CW - 4) / 2)) 6 'DRAW' $fg
+            Show-Canvas
+            Wait-Frame 90
+            continue
+        }
+        Clear-Rect 0 $oy $script:CW 7
+        $fg = 'Gold'
+        if ($i % 2 -eq 0) { $fg = 'White' }
+        for ($r = 0; $r -lt $card.Count; $r++) {
+            Draw-TextForce $ox ($oy + $r) $card[$r] $fg
+        }
+        $sub = 'DRAW'
+        Draw-TextForce ([int](($script:CW - $sub.Length) / 2)) ($oy + 6) $sub 'Suit'
         Show-Canvas
         Wait-Frame 90
     }
-
-    $script:State.Speaker = 'KJ'
-    $script:State.Line = "That's the end."
-    $script:State.Caption = ''
-    for ($i = 0; $i -lt 16; $i++) {
-        Draw-Fight
-        Draw-KOBanner 'KO'
-        Show-Canvas
-        Wait-Frame 100
-    }
-    Wait-Frame 500
+    Wait-Frame 600
 }
 
 function Play-Scene([string]$Name) {
@@ -1718,30 +1826,31 @@ function Play-Scene([string]$Name) {
         'Combo' {
             Play-Faceoff
             Play-Talk
-            Play-BaseExchange
+            Play-Consecutive
+            Play-Ravage
+            Play-DeathCounter
         }
         'Ultimate' {
             Play-Faceoff
             Play-Talk
-            Play-HeroAwakening
-            Play-DropkickBypass
-            Play-FiveSeasons
-            Play-Finisher
-            Play-KO
+            Play-AwakenKJ
+            Play-Clash
+            Play-Draw
         }
         default {
             Play-Title
             Play-Faceoff
             Play-Talk
-            Play-BaseExchange
-            Play-HeroAwakening
-            Play-DropkickBypass
-            Play-FiveSeasons
-            Play-Finisher
-            Play-KO
+            Play-Consecutive
+            Play-Ravage
+            Play-DeathCounter
+            Play-AwakenKJ
+            Play-Clash
+            Play-Draw
         }
     }
 }
+
 
 function Show-TooSmall([int]$W, [int]$H) {
     $msg = "Need at least 72x22  (now ${W}x${H}). Resize and run again."
