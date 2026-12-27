@@ -2,7 +2,7 @@
 
 A KJ-inspired fight, rendered entirely in your terminal.
 
-Two ASCII fighters square up. One dashes in, throws a fast punch combo with impact sparks, launches the other into the air, then finishes with a 20 Series barrage and a Collateral Ruin blast. Health bars drain, the screen shakes, and a big KO lands at the end.
+KJ and Jin meet under a night sky, trade a few words, and then the fight starts. KJ calls each move as it lands: a dash, Weak Seasons, Ravage, the Twenty-Twenty-Twenty Series, and Collateral Ruin. The screen shakes, and a big KO ends it.
 
 ![Terminal Battlegrounds demo](assets/demo.gif)
 

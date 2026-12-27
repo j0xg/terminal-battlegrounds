@@ -782,7 +782,7 @@ $script:TitleArt = @(
 
 $script:TitleSmall = @(
     'TERMINAL BATTLEGROUNDS',
-    '     KJ  vs  RAZE     '
+    '     KJ  vs  JIN      '
 )
 
 $script:KOArt = @(
@@ -825,16 +825,11 @@ function New-FightState {
         FoeY      = $kjY
         KJPose    = 'Idle'
         FoePose   = 'Idle'
-        KJHP      = 100.0
-        FoeHP     = 100.0
-        KJHPShow  = 100.0
-        FoeHPShow = 100.0
-        Combo     = 0
-        Banner    = ''
-        BannerFg  = 'Banner'
-        Status    = ''
+        Speaker   = ''
+        Line      = ''
+        Caption   = ''
+        CaptionFg = 'Gold'
         Particles = New-Object System.Collections.ArrayList
-        ShowHud   = $true
         DimStage  = $false
         Aura      = 0
         Rings     = New-Object System.Collections.ArrayList
@@ -903,82 +898,51 @@ function Draw-Ring([int]$CX, [int]$CY, [int]$R, [string]$Fg) {
     }
 }
 
-function Get-HPColor([double]$Hp) {
-    if ($Hp -le 25) { return 'HPLow' }
-    if ($Hp -le 55) { return 'HPMid' }
-    return 'HP'
+function Draw-Bubble([int]$AnchorX, [int]$AnchorY, [string]$Text, [string]$Fg) {
+    if ([string]::IsNullOrEmpty($Text)) { return }
+    $inner = $Text
+    $maxInner = $script:CW - 6
+    if ($inner.Length -gt $maxInner) { $inner = $inner.Substring(0, $maxInner) }
+    $boxW = $inner.Length + 4
+    $x = $AnchorX - [int]($boxW / 2)
+    if ($x -lt 2) { $x = 2 }
+    if (($x + $boxW) -gt ($script:CW - 2)) { $x = $script:CW - $boxW - 2 }
+    if ($x -lt 1) { $x = 1 }
+    $y = $AnchorY
+    if ($y -lt 1) { $y = 1 }
+    if (($y + 3) -ge $script:CH) { $y = $script:CH - 4 }
+    $rule = '+' + ('-' * ($boxW - 2)) + '+'
+    Clear-Rect $x $y $boxW 4
+    Draw-TextForce $x $y $rule 'UI'
+    Draw-TextForce $x ($y + 1) ('| ' + $inner + ' |') $Fg
+    Draw-TextForce $x ($y + 2) $rule 'UI'
+    $tailX = $AnchorX
+    if ($tailX -lt ($x + 2)) { $tailX = $x + 2 }
+    if ($tailX -gt ($x + $boxW - 3)) { $tailX = $x + $boxW - 3 }
+    Draw-TextForce $tailX ($y + 3) '\/' 'UI'
 }
 
-function Draw-HealthBar([int]$X, [int]$Y, [int]$BarW, [double]$Hp, [string]$Label, [switch]$RightAlign) {
-    $g = Get-Glyphs
-    if ($BarW -lt 6) { $BarW = 6 }
-    $filled = [int][Math]::Round(($Hp / 100.0) * $BarW)
-    if ($filled -lt 0) { $filled = 0 }
-    if ($filled -gt $BarW) { $filled = $BarW }
-    $hpColor = Get-HPColor $Hp
-    $pct = '{0,3}%' -f [int][Math]::Round($Hp)
-
-    if ($RightAlign) {
-        Draw-Text $X $Y $pct 'UI'
-        $bx = $X + 5
-        for ($i = 0; $i -lt $BarW; $i++) {
-            $idx = $BarW - 1 - $i
-            if ($i -lt $filled) {
-                Plot ($bx + $idx) $Y $g.HBar $hpColor
-            } else {
-                Plot ($bx + $idx) $Y $g.HEmpty 'HPBack'
-            }
+function Draw-Overlay {
+    if ($script:State.Caption) {
+        $cap = [string]$script:State.Caption
+        Draw-Bubble ([int]($script:CW / 2)) 1 $cap $script:State.CaptionFg
+    }
+    if ($script:State.Line) {
+        $who = [string]$script:State.Speaker
+        $text = [string]$script:State.Line
+        if ($who) { $text = $who + ': ' + $text }
+        $fg = 'White'
+        $anchorX = [int]$script:State.KJX + 10
+        if ($anchorX -lt 14) { $anchorX = 14 }
+        $anchorY = 3
+        if ($who -eq 'Jin') {
+            $fg = 'Foe'
+            $anchorX = [int]$script:State.FoeX + 4
+            if ($anchorX -gt ($script:CW - 16)) { $anchorX = $script:CW - 16 }
+        } elseif ($who -eq 'KJ') {
+            $fg = 'Gold'
         }
-        Draw-Text ($bx + $BarW + 1) $Y $Label 'Foe'
-    } else {
-        Draw-Text $X $Y $Label 'Gold'
-        $bx = $X + $Label.Length + 1
-        for ($i = 0; $i -lt $BarW; $i++) {
-            if ($i -lt $filled) {
-                Plot ($bx + $i) $Y $g.HBar $hpColor
-            } else {
-                Plot ($bx + $i) $Y $g.HEmpty 'HPBack'
-            }
-        }
-        Draw-Text ($bx + $BarW + 1) $Y $pct 'UI'
-    }
-}
-
-function Draw-Hud {
-    if (-not $script:State.ShowHud) { return }
-    $title = ' TERMINAL BATTLEGROUNDS '
-    $tx = [int](($script:CW - $title.Length) / 2)
-    Draw-Text $tx 0 $title 'Title'
-
-    $barW = [int](($script:CW - 28) / 2)
-    if ($barW -gt 22) { $barW = 22 }
-    if ($barW -lt 8) { $barW = 8 }
-
-    Draw-HealthBar 1 1 $barW $script:State.KJHPShow 'KJ'
-    $foeLabel = 'RAZE'
-    $rightBarX = $script:CW - $barW - $foeLabel.Length - 7
-    if ($rightBarX -lt ($barW + 12)) { $rightBarX = $barW + 12 }
-    Draw-HealthBar $rightBarX 1 $barW $script:State.FoeHPShow $foeLabel -RightAlign
-
-    $vs = 'VS'
-    Draw-Text ([int](($script:CW - 2) / 2)) 1 $vs 'White'
-
-    if ($script:State.Combo -gt 1) {
-        $comboText = ('{0} HIT COMBO' -f $script:State.Combo)
-        Draw-Text 2 ($script:CH - 2) $comboText 'Combo'
-    }
-    if ($script:State.Status) {
-        $st = [string]$script:State.Status
-        Draw-Text ([int](($script:CW - $st.Length) / 2)) ($script:CH - 2) $st 'UI'
-    }
-    $hint = 'Ctrl+C / Q quit'
-    Draw-Text ($script:CW - $hint.Length - 1) ($script:CH - 1) $hint 'Dim'
-
-    if ($script:State.Banner) {
-        $b = [string]$script:State.Banner
-        $bx = [int](($script:CW - $b.Length) / 2)
-        Clear-Rect ($bx - 1) 3 ($b.Length + 2) 1
-        Draw-TextForce $bx 3 $b $script:State.BannerFg
+        Draw-Bubble $anchorX $anchorY $text $fg
     }
 }
 
@@ -1088,27 +1052,44 @@ function Draw-Fight {
     Draw-Sprite ([int]$script:State.FoeX) ([int]$script:State.FoeY) (Get-FoeSprite) $foeFg
 
     Draw-Ground
-    Draw-Hud
+    Draw-Overlay
     Show-Canvas
 }
 
-function Tick-HP {
-    $script:State.KJHPShow += ($script:State.KJHP - $script:State.KJHPShow) * 0.35
-    $script:State.FoeHPShow += ($script:State.FoeHP - $script:State.FoeHPShow) * 0.35
-    if ([Math]::Abs($script:State.KJHPShow - $script:State.KJHP) -lt 0.4) {
-        $script:State.KJHPShow = $script:State.KJHP
-    }
-    if ([Math]::Abs($script:State.FoeHPShow - $script:State.FoeHP) -lt 0.4) {
-        $script:State.FoeHPShow = $script:State.FoeHP
-    }
-}
-
 function Present-Fight([int]$Ms) {
-    Tick-HP
     Step-Particles
     Clamp-Fighters
     Draw-Fight
     Wait-Frame $Ms
+}
+
+function Set-Caption([string]$Text, [string]$Fg) {
+    $script:State.Caption = $Text
+    $script:State.CaptionFg = $Fg
+    $script:State.Line = ''
+    $script:State.Speaker = ''
+}
+
+function Show-Line([string]$Speaker, [string]$Line, [int]$HoldMs) {
+    $script:State.Speaker = $Speaker
+    $script:State.Line = $Line
+    $script:State.Caption = ''
+    $left = $HoldMs
+    $bob = 0
+    while ($left -gt 0) {
+        if (($bob % 2) -eq 0) {
+            $script:State.KJPose = 'Idle'
+            $script:State.FoePose = 'Idle'
+        } else {
+            $script:State.KJPose = 'IdleBob'
+            $script:State.FoePose = 'IdleBob'
+        }
+        $slice = 180
+        if ($left -lt $slice) { $slice = $left }
+        Present-Fight $slice
+        $left -= $slice
+        $bob++
+    }
 }
 
 function Invoke-Shake([int]$Intensity, [int]$Frames, [int]$Ms) {
@@ -1180,8 +1161,6 @@ function Play-Title {
 
 function Play-Faceoff {
     $script:State = New-FightState
-    $script:State.ShowHud = $true
-    $script:State.Banner = ''
     $startKJ = -12
     $startFoe = $script:CW + 2
     $endKJ = [int]$script:State.KJX
@@ -1206,28 +1185,27 @@ function Play-Faceoff {
 
     $script:State.KJX = $endKJ
     $script:State.FoeX = $endFoe
-    for ($i = 0; $i -lt 10; $i++) {
-        if ($i % 2 -eq 0) {
-            $script:State.KJPose = 'Idle'
-            $script:State.FoePose = 'Guard'
-        } else {
-            $script:State.KJPose = 'IdleBob'
-            $script:State.FoePose = 'Idle'
-        }
-        $script:State.Banner = 'ROUND 1'
-        $script:State.BannerFg = 'White'
-        Present-Fight 70
-    }
+    $script:State.KJPose = 'Idle'
+    $script:State.FoePose = 'Idle'
+    Present-Fight 200
+}
 
-    $script:State.Banner = 'FIGHT!'
-    $script:State.BannerFg = 'Impact'
-    Invoke-Flash 'Flash' 50
-    Present-Fight 280
-    $script:State.Banner = ''
+function Play-Talk {
+    if ($null -eq $script:State) {
+        $script:State = New-FightState
+    }
+    Show-Line 'Jin' "Hi, I'm Jin." 1500
+    Show-Line 'KJ' "I'm KJ." 1300
+    Show-Line 'Jin' "You talk big for a guy in a cape." 1700
+    Show-Line 'KJ' "Then watch closely." 1500
+    $script:State.Line = ''
+    $script:State.Speaker = ''
+    $script:State.FoePose = 'Guard'
+    Present-Fight 350
 }
 
 function Play-Dash {
-    $script:State.Status = 'DASH'
+    Set-Caption 'Here I come!' 'Gold'
     $from = [int]$script:State.KJX
     $to = [int]$script:State.FoeX - 15
     if ($to -lt ($from + 4)) { $to = $from + 8 }
@@ -1244,10 +1222,9 @@ function Play-Dash {
         Show-Canvas
         Wait-Frame 28
         Step-Particles
-        Tick-HP
     }
     $script:State.KJX = $to
-    $script:State.Status = ''
+    $script:State.Caption = ''
     Present-Fight 40
 }
 
@@ -1256,18 +1233,15 @@ function Play-Combo {
         $script:State = New-FightState
         $script:State.KJX = [int]$script:State.FoeX - 15
     }
-    $script:State.Status = 'WEAK SEASONS'
+    Set-Caption 'Weak Seasons!' 'Gold'
     $poses = @('Punch1', 'Punch2', 'Punch3', 'Punch1', 'Punch2', 'Punch1', 'Punch3', 'Punch2')
-    $dmgs = @(6, 6, 7, 6, 7, 6, 8, 10)
     for ($h = 0; $h -lt $poses.Count; $h++) {
         $script:State.KJPose = $poses[$h]
         $script:State.FoePose = 'Hurt'
-        $script:State.Combo = $h + 1
         $hitX = [int]$script:State.KJX + 13
         $hitY = [int]$script:State.KJY + 4
         Add-Burst $hitX $hitY 10 'Spark'
         Add-Burst $hitX $hitY 5 'Impact'
-        $script:State.FoeHP = [Math]::Max(28.0, $script:State.FoeHP - $dmgs[$h])
         $script:State.FoeX = [int]$script:State.FoeX + 1
         if ($h % 2 -eq 0) { Invoke-Flash 'Flash' 28 }
         Present-Fight 55
@@ -1276,20 +1250,19 @@ function Play-Combo {
         Present-Fight 35
         $script:State.FoeX = [int]$script:State.FoeX - 1
     }
-    $script:State.Status = ''
+    $script:State.Caption = ''
     $script:State.KJPose = 'Stance'
     $script:State.FoePose = 'Hurt'
     Present-Fight 180
 }
 
 function Play-Launcher {
-    $script:State.Status = 'LAUNCHER'
+    Set-Caption 'Ravage!' 'Gold'
     $script:State.KJPose = 'Upper'
     $script:State.FoePose = 'Hurt'
     $hitX = [int]$script:State.FoeX + 4
     $hitY = [int]$script:State.FoeY + 3
     Add-Burst $hitX $hitY 14 'Spark'
-    $script:State.FoeHP = [Math]::Max(18.0, $script:State.FoeHP - 12)
     Invoke-Flash 'Gold' 40
     Invoke-Shake 2 4 30
 
@@ -1302,7 +1275,7 @@ function Play-Launcher {
         Present-Fight 40
     }
     $script:State.KJPose = 'Stance'
-    $script:State.Status = ''
+    $script:State.Caption = ''
     Present-Fight 120
 }
 
@@ -1312,14 +1285,9 @@ function Play-Ultimate {
         $script:State.KJX = [int]$script:State.FoeX - 15
         $script:State.FoeY = [int]$script:State.FoeY - 5
         $script:State.FoePose = 'Air'
-        $script:State.FoeHP = 22
-        $script:State.FoeHPShow = 22
-        $script:State.Combo = 8
     }
 
-    $script:State.Banner = '20 SERIES'
-    $script:State.BannerFg = 'AuraHot'
-    $script:State.Status = 'AWAKENING'
+    Set-Caption 'Twenty Series!' 'AuraHot'
     $script:State.KJPose = 'Stance'
     for ($a = 1; $a -le 8; $a++) {
         $script:State.Aura = $a
@@ -1328,15 +1296,13 @@ function Play-Ultimate {
     }
     Invoke-Whiteout 60
     Invoke-Shake 2 5 28
-    $script:State.Banner = 'TWENTY SERIES'
-    $script:State.Status = 'BARRAGE'
-    Present-Fight 220
+    Set-Caption 'Twenty-Twenty-Twenty Series!' 'AuraHot'
+    Present-Fight 280
 
     $poses = @('Punch1', 'Punch2', 'Punch3', 'Punch1', 'Punch2')
     for ($h = 0; $h -lt 16; $h++) {
         $script:State.KJPose = $poses[$h % $poses.Count]
         $script:State.FoePose = 'Air'
-        $script:State.Combo = 9 + $h
         $script:State.FoeX = [int]$script:State.FoeX + ((Get-Random -Minimum -1 -Maximum 2))
         $script:State.FoeY = [int]$script:State.FoeY + ((Get-Random -Minimum -1 -Maximum 2))
         $minY = 5
@@ -1347,14 +1313,11 @@ function Play-Ultimate {
         $hitY = [int]$script:State.FoeY + 2
         Add-Burst $hitX $hitY 8 'Spark'
         Add-Particle $hitX $hitY 0 0 2 '#' 'White'
-        $script:State.FoeHP = [Math]::Max(4.0, $script:State.FoeHP - 1.1)
         if ($h % 3 -eq 0) { Invoke-Flash 'Flash' 18 }
         Present-Fight 32
     }
 
-    $script:State.Banner = 'COLLATERAL RUIN'
-    $script:State.BannerFg = 'Impact'
-    $script:State.Status = ''
+    Set-Caption 'Collateral Ruin!' 'Impact'
     $script:State.KJPose = 'Stance'
     Present-Fight 200
     $script:State.KJPose = 'Thrust'
@@ -1367,7 +1330,6 @@ function Play-Ultimate {
     }
     Invoke-Whiteout 70
     Invoke-Shake 3 8 26
-    $script:State.FoeHP = 0
     $script:State.FoePose = 'Air'
     $script:State.FoeX = [Math]::Min($script:CW - 14, [int]$script:State.FoeX + 6)
     $script:State.FoeY = [Math]::Max(5, [int]$script:State.FoeY - 2)
@@ -1375,7 +1337,7 @@ function Play-Ultimate {
     Present-Fight 80
 
     # fall
-    $script:State.Banner = ''
+    $script:State.Caption = ''
     $script:State.Aura = 3
     while ([int]$script:State.FoeY -lt ([int]$script:State.GroundY - 9)) {
         $script:State.FoeY = [int]$script:State.FoeY + 1
@@ -1392,9 +1354,9 @@ function Play-KO {
     $script:State.KJPose = 'Win'
     $script:State.FoePose = 'Down'
     $script:State.Aura = 0
-    $script:State.Combo = 0
-    $script:State.Status = ''
-    $script:State.FoeHP = 0
+    $script:State.Caption = ''
+    $script:State.Speaker = 'KJ'
+    $script:State.Line = "That's the end."
 
     for ($i = 0; $i -lt 6; $i++) {
         Draw-Fight
@@ -1416,7 +1378,6 @@ function Play-KO {
     }
 
     for ($i = 0; $i -lt 16; $i++) {
-        Tick-HP
         Draw-Fight
         $art = $script:KOBig
         if ($script:Compact) { $art = $script:KOArt }
@@ -1447,9 +1408,11 @@ function Play-Scene([string]$Name) {
         'Intro' {
             Play-Title
             Play-Faceoff
+            Play-Talk
         }
         'Combo' {
             Play-Faceoff
+            Play-Talk
             Play-Dash
             Play-Combo
             Play-Launcher
@@ -1457,12 +1420,14 @@ function Play-Scene([string]$Name) {
         }
         'Ultimate' {
             Play-Faceoff
+            Play-Talk
             Play-Ultimate
             Play-KO
         }
         default {
             Play-Title
             Play-Faceoff
+            Play-Talk
             Play-Dash
             Play-Combo
             Play-Launcher
